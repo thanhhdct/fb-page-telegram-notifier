@@ -1,16 +1,17 @@
 # Meta không gửi webhook khi view tăng — repo tự gọi API quét mốc view trên Vercel.
-# Lịch: 7:00–23:00 Asia/Ho_Chi_Minh, mỗi 30 phút (cron dưới dùng UTC).
-# Variables: PUBLIC_BASE_URL (Settings → Variables → Actions).
-# Secrets: CRON_SECRET (Settings → Secrets → Actions, giống trên Vercel).
+# Cron: config/viewScanCron.json (timezone Asia/Ho_Chi_Minh).
+# Variables: PUBLIC_BASE_URL | Secrets: CRON_SECRET.
 
 name: Scan view milestones
 
 on:
   schedule:
-    # Giờ VN 7:00–22:30, mỗi 30 phút (UTC+7 → 0–15h UTC).
-    - cron: '0,30 0-15 * * *'
-    # 23:00 giờ VN (16:00 UTC).
-    - cron: '0 16 * * *'
+    # 7:00–22:30 VN, mỗi 30 phút
+    - cron: '0,30 7-22 * * *'
+      timezone: Asia/Ho_Chi_Minh
+    # 23:00 VN (không chạy 23:30)
+    - cron: '0 23 * * *'
+      timezone: Asia/Ho_Chi_Minh
   workflow_dispatch:
 
 concurrency:

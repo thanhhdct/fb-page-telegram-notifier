@@ -1,0 +1,5 @@
+{
+  "timezone": "Asia/Ho_Chi_Minh",
+  "description": "Quét mốc view 7:00–23:00 giờ VN, mỗi 30 phút (lần cuối 23:00).",
+  "expressions": ["0,30 7-22 * * *", "0 23 * * *"]
+}
