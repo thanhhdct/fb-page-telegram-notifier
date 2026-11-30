@@ -1,6 +1,6 @@
 # FB Page → Telegram Notifier
 
-Gửi Telegram khi **có tin nhắn mới** trên Page hoặc khi bài viết chạm mốc **500 / 1K / 5K / 10K, rồi 20K–200K (bước 10K)** (`post_media_view`).
+Gửi Telegram khi **có tin nhắn mới** trên Page hoặc khi bài viết chạm mốc **100 / 200 / 500 / 1K / 5K / 10K, rồi 20K–200K (bước 10K)** (`post_media_view`).
 
 Hỗ trợ **deploy Vercel** (serverless + Cron) hoặc chạy local bằng Express.
 
