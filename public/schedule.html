@@ -216,9 +216,6 @@
         overflow: hidden;
         box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 6%, transparent);
       }
-      .overview-card {
-        margin-bottom: 1rem;
-      }
       .overview-card .section-title {
         margin: 0;
         padding: 0.75rem 1rem 0.35rem;
@@ -227,6 +224,32 @@
         color: var(--muted);
         text-transform: uppercase;
         letter-spacing: 0.04em;
+      }
+      .detail-top {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 0.75rem;
+        align-items: center;
+        margin-bottom: 0.75rem;
+      }
+      button.btn-back {
+        background: transparent;
+        color: var(--text);
+        border: 1px solid var(--border);
+      }
+      button.btn-back:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      button.btn-back:disabled {
+        opacity: 1;
+        cursor: pointer;
+      }
+      .detail-title {
+        font-size: 1rem;
+        font-weight: 600;
+        margin: 0;
+        min-width: 0;
       }
       table {
         width: 100%;
@@ -269,9 +292,6 @@
       }
       tr.overview-row {
         cursor: pointer;
-      }
-      tr.overview-row.is-selected td {
-        background: color-mix(in srgb, var(--accent) 14%, transparent);
       }
       td.time,
       td.num,
@@ -346,7 +366,7 @@
           />
           <ul class="page-combo-list" id="pageList" role="listbox" hidden></ul>
         </div>
-        <div class="filter-field">
+        <div class="filter-field" id="postSearchField" hidden>
           <label for="postSearch">Nội dung</label>
           <input type="search" id="postSearch" placeholder="Lọc bài theo nội dung…" />
         </div>
@@ -364,11 +384,14 @@
       const pageList = document.getElementById('pageList');
       const pageCombo = document.getElementById('pageCombo');
       const postSearch = document.getElementById('postSearch');
+      const postSearchField = document.getElementById('postSearchField');
       const toolbar = document.getElementById('toolbar');
 
       let pagesCache = [];
       let selectedPageId = '';
       let pageListOpen = false;
+      /** 'overview' | 'detail' */
+      let viewMode = 'overview';
 
       function escapeHtml(s) {
         return String(s)
@@ -451,14 +474,6 @@
         });
       }
 
-      function pickDefaultPageId(sorted) {
-        if (!sorted.length) return '';
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved && sorted.some((p) => p.pageId === saved)) return saved;
-        // First after urgency sort = schedule running out soonest
-        return sorted[0].pageId;
-      }
-
       function pageListHint(p) {
         if (p.error) return 'lỗi';
         const count = p.scheduledCount || 0;
@@ -506,27 +521,64 @@
         pageSearch.setAttribute('aria-expanded', 'false');
       }
 
+      function syncToolbarForView() {
+        toolbar.hidden = !pagesCache.length;
+        postSearchField.hidden = viewMode !== 'detail';
+        if (viewMode === 'overview') {
+          pageSearch.value = '';
+          pageSearch.placeholder = 'Lọc page theo tên…';
+        } else {
+          const page = pagesCache.find((p) => p.pageId === selectedPageId);
+          pageSearch.value = page ? pageLabel(page) : '';
+          pageSearch.placeholder = 'Tìm hoặc chọn page…';
+        }
+      }
+
+      function showOverview() {
+        viewMode = 'overview';
+        postSearch.value = '';
+        closePageList();
+        syncToolbarForView();
+        renderView();
+      }
+
       function selectPage(pageId) {
         const page = pagesCache.find((p) => p.pageId === pageId);
         if (!page) return;
         selectedPageId = pageId;
-        pageSearch.value = pageLabel(page);
+        viewMode = 'detail';
+        postSearch.value = '';
         closePageList();
-        renderSelectedPage();
+        localStorage.setItem(STORAGE_KEY, selectedPageId);
+        syncToolbarForView();
+        renderView();
       }
 
-      function setupToolbar(sorted, selectedId) {
-        selectedPageId = selectedId;
-        const page = sorted.find((p) => p.pageId === selectedId);
-        pageSearch.value = page ? pageLabel(page) : '';
-        postSearch.value = '';
-        toolbar.hidden = !sorted.length;
+      function setupToolbar() {
+        toolbar.hidden = !pagesCache.length;
+        syncToolbarForView();
       }
 
       function renderOverview() {
-        const rows = pagesCache
+        const q = fold(pageSearch.value.trim());
+        const list = q
+          ? pagesCache.filter((p) => {
+              const name = fold(p.pageName);
+              const id = fold(p.pageId);
+              return name.includes(q) || id.includes(q);
+            })
+          : pagesCache;
+
+        if (!list.length) {
+          return (
+            `<div class="schedule-card overview-card">` +
+            `<p class="section-title">Tổng quan (sắp hết lịch trước)</p>` +
+            `<p class="empty" style="margin:0;border:none;box-shadow:none;border-radius:0">Không có page khớp.</p></div>`
+          );
+        }
+
+        const rows = list
           .map((p) => {
-            const selected = p.pageId === selectedPageId ? ' is-selected' : '';
             const count = p.error ? '—' : String(p.scheduledCount || 0);
             const day = p.error
               ? '—'
@@ -537,7 +589,7 @@
               ? `<td class="status-err">${escapeHtml(p.error)}</td>`
               : '<td></td>';
             return (
-              `<tr class="overview-row${selected}" data-page-id="${escapeHtml(p.pageId)}">` +
+              `<tr class="overview-row" data-page-id="${escapeHtml(p.pageId)}">` +
               `<td>${escapeHtml(p.pageName || p.pageId)}</td>` +
               `<td class="num">${escapeHtml(count)}</td>` +
               `<td class="day">${escapeHtml(day)}</td>` +
@@ -549,7 +601,7 @@
 
         return (
           `<div class="schedule-card overview-card">` +
-          `<p class="section-title">Tổng quan (sắp hết lịch trước)</p>` +
+          `<p class="section-title">Tổng quan (sắp hết lịch trước) · bấm hàng để xem chi tiết</p>` +
           `<table><thead><tr><th>Page</th><th>Số bài</th><th>Hết lịch</th><th>Trạng thái</th></tr></thead>` +
           `<tbody>${rows}</tbody></table></div>`
         );
@@ -612,16 +664,34 @@
         );
       }
 
-      function renderSelectedPage() {
+      function renderDetail() {
         const page = pagesCache.find((p) => p.pageId === selectedPageId);
         if (!page) {
-          content.innerHTML = pagesCache.length
-            ? renderOverview() + '<p class="empty">Không tìm thấy page.</p>'
-            : '<p class="empty">Không tìm thấy page.</p>';
+          return (
+            `<div class="detail-top">` +
+            `<button type="button" class="btn-back" data-action="back">← Tổng quan</button>` +
+            `</div><p class="empty">Không tìm thấy page.</p>`
+          );
+        }
+        return (
+          `<div class="detail-top">` +
+          `<button type="button" class="btn-back" data-action="back">← Tổng quan</button>` +
+          `<h2 class="detail-title">${escapeHtml(page.pageName || page.pageId)}</h2>` +
+          `</div>` +
+          renderPageBody(page, postSearch.value)
+        );
+      }
+
+      function renderView() {
+        if (!pagesCache.length) {
+          content.innerHTML = '<p class="empty">Không có page nào.</p>';
           return;
         }
-        localStorage.setItem(STORAGE_KEY, selectedPageId);
-        content.innerHTML = renderOverview() + renderPageBody(page, postSearch.value);
+        if (viewMode === 'detail') {
+          content.innerHTML = renderDetail();
+          return;
+        }
+        content.innerHTML = renderOverview();
       }
 
       function applySnapshot(data) {
@@ -633,9 +703,13 @@
           content.innerHTML = '<p class="empty">Không có page nào.</p>';
           return;
         }
-        const selectedId = pickDefaultPageId(pagesCache);
-        setupToolbar(pagesCache, selectedId);
-        renderSelectedPage();
+        const saved = localStorage.getItem(STORAGE_KEY);
+        selectedPageId =
+          saved && pagesCache.some((p) => p.pageId === saved) ? saved : '';
+        viewMode = 'overview';
+        postSearch.value = '';
+        setupToolbar();
+        renderView();
       }
 
       async function load() {
@@ -665,12 +739,18 @@
       });
       pageSearch.addEventListener('input', () => {
         openPageList();
+        if (viewMode === 'overview') renderView();
       });
       pageSearch.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           closePageList();
-          const page = pagesCache.find((p) => p.pageId === selectedPageId);
-          if (page) pageSearch.value = pageLabel(page);
+          if (viewMode === 'detail') {
+            const page = pagesCache.find((p) => p.pageId === selectedPageId);
+            if (page) pageSearch.value = pageLabel(page);
+          } else {
+            pageSearch.value = '';
+            renderView();
+          }
         }
         if (e.key === 'Enter') {
           const first = pageList.querySelector('li[data-page-id]');
@@ -686,6 +766,10 @@
         selectPage(li.getAttribute('data-page-id'));
       });
       content.addEventListener('click', (e) => {
+        if (e.target.closest('[data-action="back"]')) {
+          showOverview();
+          return;
+        }
         const row = e.target.closest('tr.overview-row[data-page-id]');
         if (!row) return;
         selectPage(row.getAttribute('data-page-id'));
@@ -693,11 +777,15 @@
       document.addEventListener('click', (e) => {
         if (!pageCombo.contains(e.target)) {
           closePageList();
-          const page = pagesCache.find((p) => p.pageId === selectedPageId);
-          if (page) pageSearch.value = pageLabel(page);
+          if (viewMode === 'detail') {
+            const page = pagesCache.find((p) => p.pageId === selectedPageId);
+            if (page) pageSearch.value = pageLabel(page);
+          }
         }
       });
-      postSearch.addEventListener('input', renderSelectedPage);
+      postSearch.addEventListener('input', () => {
+        if (viewMode === 'detail') renderView();
+      });
       reloadBtn.addEventListener('click', load);
       load();
     </script>
