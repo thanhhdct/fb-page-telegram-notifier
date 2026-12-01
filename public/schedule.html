@@ -216,6 +216,18 @@
         overflow: hidden;
         box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 6%, transparent);
       }
+      .overview-card {
+        margin-bottom: 1rem;
+      }
+      .overview-card .section-title {
+        margin: 0;
+        padding: 0.75rem 1rem 0.35rem;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
       table {
         width: 100%;
         border-collapse: collapse;
@@ -255,11 +267,30 @@
       tr.day-divider:first-child td {
         border-top: none;
       }
-      td.time {
+      tr.overview-row {
+        cursor: pointer;
+      }
+      tr.overview-row.is-selected td {
+        background: color-mix(in srgb, var(--accent) 14%, transparent);
+      }
+      td.time,
+      td.num,
+      td.day {
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
+      }
+      td.time {
         width: 4.5rem;
         color: var(--muted);
+      }
+      td.num {
+        width: 4.5rem;
+      }
+      td.day {
+        width: 7.5rem;
+      }
+      td.status-err {
+        color: var(--err);
       }
       .preview {
         max-width: 100%;
@@ -400,17 +431,41 @@
         return `${p.pageName || p.pageId}${suffix}`;
       }
 
+      /** 0 = empty schedule (urgent), 1 = has lastScheduledDay, 2 = error */
+      function pageUrgencyRank(p) {
+        if (p.error) return 2;
+        if (!p.lastScheduledDay || !(p.scheduledCount > 0)) return 0;
+        return 1;
+      }
+
       function sortPages(list) {
-        return [...list].sort((a, b) =>
-          (a.pageName || '').localeCompare(b.pageName || '', 'vi')
-        );
+        return [...list].sort((a, b) => {
+          const ra = pageUrgencyRank(a);
+          const rb = pageUrgencyRank(b);
+          if (ra !== rb) return ra - rb;
+          if (ra === 1) {
+            const dayCmp = String(a.lastScheduledDay).localeCompare(String(b.lastScheduledDay));
+            if (dayCmp !== 0) return dayCmp;
+          }
+          return (a.pageName || '').localeCompare(b.pageName || '', 'vi');
+        });
       }
 
       function pickDefaultPageId(sorted) {
         if (!sorted.length) return '';
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved && sorted.some((p) => p.pageId === saved)) return saved;
+        // First after urgency sort = schedule running out soonest
         return sorted[0].pageId;
+      }
+
+      function pageListHint(p) {
+        if (p.error) return 'lỗi';
+        const count = p.scheduledCount || 0;
+        if (p.lastScheduledDay) {
+          return `${count} bài · đến ${formatYmd(p.lastScheduledDay)}`;
+        }
+        return `${count} bài`;
       }
 
       function filterPagesByQuery(query) {
@@ -431,7 +486,7 @@
           pageList.innerHTML = matches
             .map((p) => {
               const selected = p.pageId === selectedPageId ? ' aria-selected="true"' : '';
-              return `<li role="option" data-page-id="${escapeHtml(p.pageId)}"${selected}>${escapeHtml(p.pageName)} <small>${escapeHtml(p.error ? 'lỗi' : `${p.scheduledCount || 0} bài`)}</small></li>`;
+              return `<li role="option" data-page-id="${escapeHtml(p.pageId)}"${selected}>${escapeHtml(p.pageName)} <small>${escapeHtml(pageListHint(p))}</small></li>`;
             })
             .join('');
         }
@@ -466,6 +521,38 @@
         pageSearch.value = page ? pageLabel(page) : '';
         postSearch.value = '';
         toolbar.hidden = !sorted.length;
+      }
+
+      function renderOverview() {
+        const rows = pagesCache
+          .map((p) => {
+            const selected = p.pageId === selectedPageId ? ' is-selected' : '';
+            const count = p.error ? '—' : String(p.scheduledCount || 0);
+            const day = p.error
+              ? '—'
+              : p.lastScheduledDay
+                ? formatYmd(p.lastScheduledDay)
+                : 'Hết lịch';
+            const status = p.error
+              ? `<td class="status-err">${escapeHtml(p.error)}</td>`
+              : '<td></td>';
+            return (
+              `<tr class="overview-row${selected}" data-page-id="${escapeHtml(p.pageId)}">` +
+              `<td>${escapeHtml(p.pageName || p.pageId)}</td>` +
+              `<td class="num">${escapeHtml(count)}</td>` +
+              `<td class="day">${escapeHtml(day)}</td>` +
+              status +
+              `</tr>`
+            );
+          })
+          .join('');
+
+        return (
+          `<div class="schedule-card overview-card">` +
+          `<p class="section-title">Tổng quan (sắp hết lịch trước)</p>` +
+          `<table><thead><tr><th>Page</th><th>Số bài</th><th>Hết lịch</th><th>Trạng thái</th></tr></thead>` +
+          `<tbody>${rows}</tbody></table></div>`
+        );
       }
 
       function renderPageBody(page, postQuery = '') {
@@ -528,11 +615,13 @@
       function renderSelectedPage() {
         const page = pagesCache.find((p) => p.pageId === selectedPageId);
         if (!page) {
-          content.innerHTML = '<p class="empty">Không tìm thấy page.</p>';
+          content.innerHTML = pagesCache.length
+            ? renderOverview() + '<p class="empty">Không tìm thấy page.</p>'
+            : '<p class="empty">Không tìm thấy page.</p>';
           return;
         }
         localStorage.setItem(STORAGE_KEY, selectedPageId);
-        content.innerHTML = renderPageBody(page, postSearch.value);
+        content.innerHTML = renderOverview() + renderPageBody(page, postSearch.value);
       }
 
       function applySnapshot(data) {
@@ -595,6 +684,11 @@
         const li = e.target.closest('li[data-page-id]');
         if (!li) return;
         selectPage(li.getAttribute('data-page-id'));
+      });
+      content.addEventListener('click', (e) => {
+        const row = e.target.closest('tr.overview-row[data-page-id]');
+        if (!row) return;
+        selectPage(row.getAttribute('data-page-id'));
       });
       document.addEventListener('click', (e) => {
         if (!pageCombo.contains(e.target)) {
