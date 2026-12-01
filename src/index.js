@@ -1,4 +1,6 @@
 import 'dotenv/config';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import express from 'express';
 import { FB_VERIFY_TOKEN } from '../lib/config.js';
 import { scanViewMilestones } from '../lib/viewMilestones.js';
@@ -7,7 +9,14 @@ import { sendTelegram } from '../lib/telegram.js';
 import { getPages } from '../lib/facebook.js';
 import { VIEW_MILESTONES } from '../lib/config.js';
 import { formatMilestoneRanges } from '../lib/format.js';
+import {
+  isScheduleSyncTrigger,
+  syncScheduleAndNotify,
+  syncScheduleSnapshot,
+} from '../lib/scheduleSync.js';
+import { loadScheduleSnapshot } from '../lib/scheduleStore.js';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const { PORT = 3000, CHECK_INTERVAL_MINUTES = '5' } = process.env;
 
 const app = express();
@@ -43,10 +52,42 @@ app.post('/telegram', async (req, res) => {
     await scanViewMilestones(msg.chat.id, true);
   } else if (cmd === '/start' || cmd.startsWith('/start@')) {
     await sendTelegram(
-      `FB Page Notifier.\nMốc view: ${formatMilestoneRanges(VIEW_MILESTONES)}\nLệnh: /check`,
+      `FB Page Notifier.\nMốc view: ${formatMilestoneRanges(VIEW_MILESTONES)}\nLệnh: /check, /dongbo_lich`,
       msg.chat.id
     );
+  } else if (isScheduleSyncTrigger(cmd)) {
+    await sendTelegram('⏳ Đang đồng bộ lịch đăng bài các Page…', msg.chat.id);
+    await syncScheduleAndNotify(msg.chat.id);
   }
+});
+
+app.get('/schedule', (_req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'schedule.html'));
+});
+
+app.get('/api/schedule', async (_req, res) => {
+  const snapshot = await loadScheduleSnapshot();
+  if (!snapshot) {
+    return res.status(404).json({
+      ok: false,
+      error: 'Chưa có dữ liệu lịch. Gọi /dongbo_lich trên Telegram để đồng bộ.',
+    });
+  }
+  res.json({ ok: true, ...snapshot });
+});
+
+app.post('/api/schedule/sync', async (req, res) => {
+  const secret = (process.env.CRON_SECRET || '').trim();
+  const auth = req.headers.authorization || '';
+  const bearer = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  if (!secret || bearer !== secret) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+  const result = await syncScheduleSnapshot();
+  if (result.skipped) {
+    return res.status(409).json({ ok: false, error: 'Sync already in progress' });
+  }
+  res.json({ ok: true, syncedAt: result.snapshot?.syncedAt });
 });
 
 app.listen(PORT, () => {

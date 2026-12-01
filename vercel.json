@@ -2,6 +2,9 @@
   "rewrites": [
     { "source": "/webhook", "destination": "/api/webhook" },
     { "source": "/telegram", "destination": "/api/telegram" },
-    { "source": "/health", "destination": "/api/health" }
+    { "source": "/health", "destination": "/api/health" },
+    { "source": "/schedule", "destination": "/schedule.html" },
+    { "source": "/api/schedule", "destination": "/api/schedule.js" },
+    { "source": "/api/schedule/sync", "destination": "/api/schedule/sync.js" }
   ]
 }

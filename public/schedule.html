@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lịch đăng bài Facebook Page</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #0f1419;
+        --card: #1a2332;
+        --border: #2d3a4d;
+        --text: #e7ecf3;
+        --muted: #8b9cb3;
+        --accent: #4a9eff;
+        --err: #f87171;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #f4f6f9;
+          --card: #fff;
+          --border: #dce3ed;
+          --text: #1a2332;
+          --muted: #5c6b80;
+          --accent: #1877f2;
+          --err: #dc2626;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.45;
+      }
+      header {
+        padding: 1.25rem 1.5rem;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem 1.25rem;
+        align-items: center;
+        justify-content: space-between;
+      }
+      h1 {
+        font-size: 1.15rem;
+        margin: 0;
+        font-weight: 650;
+      }
+      .meta {
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      button {
+        background: var(--accent);
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        padding: 0.45rem 0.9rem;
+        font-size: 0.875rem;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: wait;
+      }
+      main {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 1rem 1.5rem 2.5rem;
+      }
+      .empty,
+      .error {
+        padding: 2rem;
+        text-align: center;
+        color: var(--muted);
+      }
+      .error {
+        color: var(--err);
+      }
+      .page-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        margin-bottom: 1rem;
+        overflow: hidden;
+      }
+      .page-head {
+        padding: 0.85rem 1rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1rem;
+        align-items: baseline;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--border);
+      }
+      .page-name {
+        font-weight: 650;
+      }
+      .badge {
+        font-size: 0.75rem;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--accent) 18%, transparent);
+        color: var(--accent);
+      }
+      .badge.err {
+        background: color-mix(in srgb, var(--err) 18%, transparent);
+        color: var(--err);
+      }
+      .slots {
+        padding: 0.65rem 1rem;
+        font-size: 0.82rem;
+        color: var(--muted);
+        border-bottom: 1px solid var(--border);
+      }
+      .slots strong {
+        color: var(--text);
+        font-weight: 600;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.85rem;
+      }
+      th,
+      td {
+        padding: 0.5rem 1rem;
+        text-align: left;
+        border-top: 1px solid var(--border);
+      }
+      th {
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .preview {
+        max-width: 420px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      a {
+        color: var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Lịch đăng bài (30 ngày)</h1>
+        <p class="meta" id="syncMeta">Đang tải…</p>
+      </div>
+      <button type="button" id="reloadBtn">Tải lại</button>
+    </header>
+    <main id="content">
+      <p class="empty">Đang tải dữ liệu…</p>
+    </main>
+    <script>
+      const content = document.getElementById('content');
+      const syncMeta = document.getElementById('syncMeta');
+      const reloadBtn = document.getElementById('reloadBtn');
+
+      function escapeHtml(s) {
+        return String(s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatSyncedAt(iso) {
+        if (!iso) return '—';
+        try {
+          return new Intl.DateTimeFormat('vi-VN', {
+            timeZone: 'Asia/Ho_Chi_Minh',
+            dateStyle: 'short',
+            timeStyle: 'medium',
+          }).format(new Date(iso));
+        } catch {
+          return iso;
+        }
+      }
+
+      function renderPage(page) {
+        const rows = [];
+        const days = Object.keys(page.postsByDay || {}).sort();
+        for (const day of days) {
+          for (const post of page.postsByDay[day]) {
+            const link = post.permalink
+              ? `<a href="${escapeHtml(post.permalink)}" target="_blank" rel="noopener">FB</a>`
+              : '—';
+            rows.push(
+              `<tr><td>${escapeHtml(day)}</td><td>${escapeHtml(post.time)}</td>` +
+                `<td class="preview" title="${escapeHtml(post.messagePreview || '')}">${escapeHtml(post.messagePreview || '—')}</td>` +
+                `<td>${link}</td></tr>`
+            );
+          }
+        }
+
+        const last = page.lastScheduledDay
+          ? `Lên lịch đến <strong>${escapeHtml(page.lastScheduledDay)}</strong>`
+          : 'Chưa có bài trong cửa sổ';
+        const slots =
+          page.slots && page.slots.length
+            ? `Khung giờ: <strong>${page.slots.map(escapeHtml).join(', ')}</strong>`
+            : 'Khung giờ: —';
+
+        const errBadge = page.error
+          ? `<span class="badge err">${escapeHtml(page.error)}</span>`
+          : `<span class="badge">${page.scheduledCount || 0} bài</span>`;
+
+        const table =
+          rows.length > 0
+            ? `<table><thead><tr><th>Ngày</th><th>Giờ</th><th>Nội dung</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table>`
+            : '<p class="empty" style="padding:1rem">Không có bài đã lên lịch.</p>';
+
+        return (
+          `<article class="page-card">` +
+          `<div class="page-head"><span class="page-name">${escapeHtml(page.pageName)}</span>${errBadge}</div>` +
+          `<div class="slots">${last} · ${slots}</div>` +
+          table +
+          `</article>`
+        );
+      }
+
+      async function load() {
+        reloadBtn.disabled = true;
+        content.innerHTML = '<p class="empty">Đang tải…</p>';
+        try {
+          const res = await fetch('/api/schedule', { cache: 'no-store' });
+          const data = await res.json();
+          if (!res.ok) {
+            syncMeta.textContent = '';
+            content.innerHTML = `<p class="error">${escapeHtml(data.error || 'Lỗi tải dữ liệu')}</p>`;
+            return;
+          }
+          syncMeta.textContent = `Đồng bộ lúc ${formatSyncedAt(data.syncedAt)} · ${data.windowStart} → ${data.windowEnd} (VN)`;
+          const pages = data.pages || [];
+          if (!pages.length) {
+            content.innerHTML = '<p class="empty">Không có page nào.</p>';
+            return;
+          }
+          content.innerHTML = pages.map(renderPage).join('');
+        } catch (e) {
+          content.innerHTML = `<p class="error">${escapeHtml(e.message)}</p>`;
+        } finally {
+          reloadBtn.disabled = false;
+        }
+      }
+
+      reloadBtn.addEventListener('click', load);
+      load();
+    </script>
+  </body>
+</html>

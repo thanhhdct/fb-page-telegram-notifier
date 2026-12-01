@@ -54,7 +54,7 @@ npm run telegram:set-webhook
 `GET https://<app>.vercel.app/api/cron/check-views`  
 Header: `Authorization: Bearer <CRON_SECRET>`
 
-**Khuyến nghị (Vercel Hobby):** GitHub Actions trong repo (`.github/workflows/check-views.yml`), 7h–23h giờ VN, mỗi 30 phút (`0,30 7-22 * * *` + `0 23 * * *`, timezone `Asia/Ho_Chi_Minh` — xem `config/viewScanCron.json`). Thêm **Repository variable** PUBLIC_BASE_URL và **secret** CRON_SECRET:
+**Khuyến nghị (Vercel Hobby):** GitHub Actions trong repo (`.github/workflows/check-views.yml`), 7h–23h giờ VN, mỗi 30 phút. Thêm **Repository variable** PUBLIC_BASE_URL và **secret** CRON_SECRET:
 
 - `PUBLIC_BASE_URL` = `https://<app>.vercel.app`
 - `CRON_SECRET` = giống biến trên Vercel
