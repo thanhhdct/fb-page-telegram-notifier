@@ -82,31 +82,88 @@
       .toolbar {
         max-width: 960px;
         margin: 0.75rem auto 0;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem 0.75rem;
-        align-items: center;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.65rem 0.75rem;
+        align-items: end;
       }
-      .toolbar label {
+      @media (max-width: 560px) {
+        .toolbar {
+          grid-template-columns: 1fr;
+        }
+      }
+      .filter-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+        min-width: 0;
+      }
+      .filter-field label {
         font-size: 0.8125rem;
         color: var(--muted);
         font-weight: 500;
       }
-      .toolbar select {
-        flex: 1;
-        min-width: min(100%, 280px);
-        max-width: 420px;
-        padding: 0.5rem 2rem 0.5rem 0.75rem;
+      .filter-field input[type='search'] {
+        width: 100%;
+        padding: 0.5rem 0.75rem;
         font-size: 0.9375rem;
         border-radius: 8px;
         border: 1px solid var(--border);
         background: var(--card);
         color: var(--text);
+      }
+      .filter-field input[type='search']::placeholder {
+        color: var(--muted);
+        opacity: 0.85;
+      }
+      .filter-field input[type='search']:focus {
+        outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+        outline-offset: 0;
+        border-color: var(--accent);
+      }
+      .page-combo {
+        position: relative;
+      }
+      .page-combo-list {
+        position: absolute;
+        z-index: 20;
+        left: 0;
+        right: 0;
+        top: calc(100% + 4px);
+        margin: 0;
+        padding: 0.25rem 0;
+        list-style: none;
+        max-height: 240px;
+        overflow: auto;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        box-shadow: 0 8px 24px color-mix(in srgb, var(--text) 12%, transparent);
+      }
+      .page-combo-list[hidden] {
+        display: none;
+      }
+      .page-combo-list li {
+        padding: 0.45rem 0.75rem;
+        font-size: 0.875rem;
         cursor: pointer;
-        appearance: none;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%238b9cb3' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 6l3.5 4 3.5-4H4.5z'/%3E%3C/svg%3E");
-        background-repeat: no-repeat;
-        background-position: right 0.65rem center;
+      }
+      .page-combo-list li small {
+        color: var(--muted);
+        font-size: 0.75rem;
+      }
+      .page-combo-list li:hover,
+      .page-combo-list li[aria-selected='true'] {
+        background: color-mix(in srgb, var(--accent) 12%, transparent);
+      }
+      .page-combo-list .empty-item {
+        color: var(--muted);
+        cursor: default;
+        text-align: center;
+        font-size: 0.8125rem;
+      }
+      .page-combo-list .empty-item:hover {
+        background: transparent;
       }
       main {
         max-width: 960px;
@@ -238,8 +295,23 @@
         <button type="button" id="reloadBtn">Tải lại</button>
       </div>
       <div class="toolbar" id="toolbar" hidden>
-        <label for="pageFilter">Page</label>
-        <select id="pageFilter" aria-label="Chọn Page"></select>
+        <div class="filter-field page-combo" id="pageCombo">
+          <label for="pageSearch">Page</label>
+          <input
+            type="search"
+            id="pageSearch"
+            placeholder="Tìm hoặc chọn page…"
+            autocomplete="off"
+            aria-expanded="false"
+            aria-controls="pageList"
+            role="combobox"
+          />
+          <ul class="page-combo-list" id="pageList" role="listbox" hidden></ul>
+        </div>
+        <div class="filter-field">
+          <label for="postSearch">Nội dung</label>
+          <input type="search" id="postSearch" placeholder="Lọc bài theo nội dung…" />
+        </div>
       </div>
     </header>
     <main id="content">
@@ -250,10 +322,15 @@
       const content = document.getElementById('content');
       const syncMeta = document.getElementById('syncMeta');
       const reloadBtn = document.getElementById('reloadBtn');
-      const pageFilter = document.getElementById('pageFilter');
+      const pageSearch = document.getElementById('pageSearch');
+      const pageList = document.getElementById('pageList');
+      const pageCombo = document.getElementById('pageCombo');
+      const postSearch = document.getElementById('postSearch');
       const toolbar = document.getElementById('toolbar');
 
       let pagesCache = [];
+      let selectedPageId = '';
+      let pageListOpen = false;
 
       function escapeHtml(s) {
         return String(s)
@@ -303,6 +380,19 @@
         }
       }
 
+      function fold(s) {
+        return String(s || '')
+          .normalize('NFD')
+          .replace(/\p{M}/gu, '')
+          .toLowerCase();
+      }
+
+      function pageLabel(p) {
+        const count = p.scheduledCount || 0;
+        const suffix = p.error ? ' — lỗi' : ` (${count} bài)`;
+        return `${p.pageName || p.pageId}${suffix}`;
+      }
+
       function sortPages(list) {
         return [...list].sort((a, b) =>
           (a.pageName || '').localeCompare(b.pageName || '', 'vi')
@@ -316,18 +406,62 @@
         return sorted[0].pageId;
       }
 
-      function fillPageFilter(sorted, selectedId) {
-        pageFilter.innerHTML = sorted
-          .map((p) => {
-            const count = p.scheduledCount || 0;
-            const suffix = p.error ? ' — lỗi' : ` (${count} bài)`;
-            return `<option value="${escapeHtml(p.pageId)}"${p.pageId === selectedId ? ' selected' : ''}>${escapeHtml(p.pageName)}${escapeHtml(suffix)}</option>`;
-          })
-          .join('');
-        toolbar.hidden = sorted.length <= 1;
+      function filterPagesByQuery(query) {
+        const q = fold(query.trim());
+        if (!q) return pagesCache;
+        return pagesCache.filter((p) => {
+          const name = fold(p.pageName);
+          const id = fold(p.pageId);
+          return name.includes(q) || id.includes(q);
+        });
       }
 
-      function renderPageBody(page) {
+      function renderPageList(query) {
+        const matches = filterPagesByQuery(query);
+        if (!matches.length) {
+          pageList.innerHTML = '<li class="empty-item">Không có page khớp</li>';
+        } else {
+          pageList.innerHTML = matches
+            .map((p) => {
+              const selected = p.pageId === selectedPageId ? ' aria-selected="true"' : '';
+              return `<li role="option" data-page-id="${escapeHtml(p.pageId)}"${selected}>${escapeHtml(p.pageName)} <small>${escapeHtml(p.error ? 'lỗi' : `${p.scheduledCount || 0} bài`)}</small></li>`;
+            })
+            .join('');
+        }
+        pageList.hidden = !pageListOpen;
+        pageSearch.setAttribute('aria-expanded', pageListOpen ? 'true' : 'false');
+      }
+
+      function openPageList() {
+        pageListOpen = true;
+        renderPageList(pageSearch.value);
+      }
+
+      function closePageList() {
+        pageListOpen = false;
+        pageList.hidden = true;
+        pageSearch.setAttribute('aria-expanded', 'false');
+      }
+
+      function selectPage(pageId) {
+        const page = pagesCache.find((p) => p.pageId === pageId);
+        if (!page) return;
+        selectedPageId = pageId;
+        pageSearch.value = pageLabel(page);
+        closePageList();
+        renderSelectedPage();
+      }
+
+      function setupToolbar(sorted, selectedId) {
+        selectedPageId = selectedId;
+        const page = sorted.find((p) => p.pageId === selectedId);
+        pageSearch.value = page ? pageLabel(page) : '';
+        postSearch.value = '';
+        toolbar.hidden = !sorted.length;
+      }
+
+      function renderPageBody(page, postQuery = '') {
+        const q = fold(postQuery.trim());
         const chips = [];
         if (page.error) {
           chips.push(`<span class="chip err">${escapeHtml(page.error)}</span>`);
@@ -350,8 +484,12 @@
         const rows = [];
         const days = Object.keys(page.postsByDay || {}).sort();
         for (const day of days) {
+          const dayPosts = (page.postsByDay[day] || []).filter(
+            (post) => !q || fold(post.messagePreview).includes(q)
+          );
+          if (!dayPosts.length) continue;
           rows.push(`<tr class="day-divider"><td colspan="3">${escapeHtml(formatDayHeading(day))}</td></tr>`);
-          for (const post of page.postsByDay[day]) {
+          for (const post of dayPosts) {
             const link = post.permalink
               ? `<a class="btn-link" href="${escapeHtml(post.permalink)}" target="_blank" rel="noopener">Mở FB</a>`
               : '';
@@ -364,9 +502,12 @@
         }
 
         if (!rows.length) {
+          const msg = q
+            ? 'Không có bài khớp từ khóa tìm kiếm.'
+            : 'Không có bài đã lên lịch trong 30 ngày tới.';
           return (
             `<div class="schedule-card"><div class="summary">${chips.join('')}</div>` +
-            '<p class="empty" style="margin:0;border:none;box-shadow:none;border-radius:0">Không có bài đã lên lịch trong 30 ngày tới.</p></div>'
+            `<p class="empty" style="margin:0;border:none;box-shadow:none;border-radius:0">${escapeHtml(msg)}</p></div>`
           );
         }
 
@@ -377,14 +518,13 @@
       }
 
       function renderSelectedPage() {
-        const id = pageFilter.value;
-        const page = pagesCache.find((p) => p.pageId === id);
+        const page = pagesCache.find((p) => p.pageId === selectedPageId);
         if (!page) {
           content.innerHTML = '<p class="empty">Không tìm thấy page.</p>';
           return;
         }
-        localStorage.setItem(STORAGE_KEY, id);
-        content.innerHTML = renderPageBody(page);
+        localStorage.setItem(STORAGE_KEY, selectedPageId);
+        content.innerHTML = renderPageBody(page, postSearch.value);
       }
 
       function applySnapshot(data) {
@@ -397,8 +537,7 @@
           return;
         }
         const selectedId = pickDefaultPageId(pagesCache);
-        fillPageFilter(pagesCache, selectedId);
-        pageFilter.value = selectedId;
+        setupToolbar(pagesCache, selectedId);
         renderSelectedPage();
       }
 
@@ -423,7 +562,40 @@
         }
       }
 
-      pageFilter.addEventListener('change', renderSelectedPage);
+      pageSearch.addEventListener('focus', () => {
+        pageSearch.select();
+        openPageList();
+      });
+      pageSearch.addEventListener('input', () => {
+        openPageList();
+      });
+      pageSearch.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closePageList();
+          const page = pagesCache.find((p) => p.pageId === selectedPageId);
+          if (page) pageSearch.value = pageLabel(page);
+        }
+        if (e.key === 'Enter') {
+          const first = pageList.querySelector('li[data-page-id]');
+          if (first) {
+            e.preventDefault();
+            selectPage(first.getAttribute('data-page-id'));
+          }
+        }
+      });
+      pageList.addEventListener('click', (e) => {
+        const li = e.target.closest('li[data-page-id]');
+        if (!li) return;
+        selectPage(li.getAttribute('data-page-id'));
+      });
+      document.addEventListener('click', (e) => {
+        if (!pageCombo.contains(e.target)) {
+          closePageList();
+          const page = pagesCache.find((p) => p.pageId === selectedPageId);
+          if (page) pageSearch.value = pageLabel(page);
+        }
+      });
+      postSearch.addEventListener('input', renderSelectedPage);
       reloadBtn.addEventListener('click', load);
       load();
     </script>
