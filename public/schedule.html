@@ -8,6 +8,7 @@
       :root {
         color-scheme: light dark;
         --bg: #0f1419;
+        --surface: #151c27;
         --card: #1a2332;
         --border: #2d3a4d;
         --text: #e7ecf3;
@@ -17,9 +18,10 @@
       }
       @media (prefers-color-scheme: light) {
         :root {
-          --bg: #f4f6f9;
+          --bg: #eef1f5;
+          --surface: #fff;
           --card: #fff;
-          --border: #dce3ed;
+          --border: #d8e0ea;
           --text: #1a2332;
           --muted: #5c6b80;
           --accent: #1877f2;
@@ -35,133 +37,223 @@
         background: var(--bg);
         color: var(--text);
         line-height: 1.45;
+        min-height: 100vh;
       }
       header {
-        padding: 1.25rem 1.5rem;
+        background: var(--surface);
+        padding: 1rem 1.25rem 1.25rem;
         border-bottom: 1px solid var(--border);
+      }
+      .header-top {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.75rem 1.25rem;
-        align-items: center;
+        gap: 0.75rem 1rem;
+        align-items: flex-start;
         justify-content: space-between;
+        max-width: 960px;
+        margin: 0 auto;
       }
       h1 {
-        font-size: 1.15rem;
-        margin: 0;
+        font-size: 1.2rem;
+        margin: 0 0 0.25rem;
         font-weight: 650;
+        letter-spacing: -0.02em;
       }
       .meta {
-        font-size: 0.85rem;
+        font-size: 0.8125rem;
         color: var(--muted);
+        margin: 0;
       }
       button {
         background: var(--accent);
         color: #fff;
         border: none;
         border-radius: 8px;
-        padding: 0.45rem 0.9rem;
+        padding: 0.5rem 1rem;
         font-size: 0.875rem;
+        font-weight: 500;
         cursor: pointer;
+        white-space: nowrap;
       }
       button:disabled {
         opacity: 0.5;
         cursor: wait;
       }
+      .toolbar {
+        max-width: 960px;
+        margin: 0.75rem auto 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 0.75rem;
+        align-items: center;
+      }
+      .toolbar label {
+        font-size: 0.8125rem;
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .toolbar select {
+        flex: 1;
+        min-width: min(100%, 280px);
+        max-width: 420px;
+        padding: 0.5rem 2rem 0.5rem 0.75rem;
+        font-size: 0.9375rem;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--text);
+        cursor: pointer;
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%238b9cb3' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 6l3.5 4 3.5-4H4.5z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.65rem center;
+      }
       main {
-        max-width: 1100px;
+        max-width: 960px;
         margin: 0 auto;
-        padding: 1rem 1.5rem 2.5rem;
+        padding: 1.25rem 1.25rem 2.5rem;
       }
       .empty,
       .error {
-        padding: 2rem;
+        padding: 2.5rem 1rem;
         text-align: center;
         color: var(--muted);
-      }
-      .error {
-        color: var(--err);
-      }
-      .page-card {
         background: var(--card);
         border: 1px solid var(--border);
         border-radius: 12px;
-        margin-bottom: 1rem;
-        overflow: hidden;
       }
-      .page-head {
-        padding: 0.85rem 1rem;
+      .error {
+        color: var(--err);
+        border-color: color-mix(in srgb, var(--err) 35%, var(--border));
+      }
+      .summary {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.5rem 1rem;
-        align-items: baseline;
-        justify-content: space-between;
-        border-bottom: 1px solid var(--border);
+        gap: 0.5rem;
+        margin-bottom: 1rem;
       }
-      .page-name {
-        font-weight: 650;
+      .chip {
+        font-size: 0.8125rem;
+        padding: 0.35rem 0.65rem;
+        border-radius: 8px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        color: var(--text);
       }
-      .badge {
-        font-size: 0.75rem;
-        padding: 0.15rem 0.5rem;
-        border-radius: 999px;
-        background: color-mix(in srgb, var(--accent) 18%, transparent);
-        color: var(--accent);
+      .chip strong {
+        font-weight: 600;
       }
-      .badge.err {
-        background: color-mix(in srgb, var(--err) 18%, transparent);
+      .chip.err {
+        border-color: color-mix(in srgb, var(--err) 40%, var(--border));
         color: var(--err);
       }
-      .slots {
-        padding: 0.65rem 1rem;
-        font-size: 0.82rem;
-        color: var(--muted);
-        border-bottom: 1px solid var(--border);
+      .chip.accent {
+        border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+        color: var(--accent);
       }
-      .slots strong {
-        color: var(--text);
-        font-weight: 600;
+      .schedule-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 6%, transparent);
       }
       table {
         width: 100%;
         border-collapse: collapse;
-        font-size: 0.85rem;
+        font-size: 0.875rem;
       }
       th,
       td {
-        padding: 0.5rem 1rem;
+        padding: 0.55rem 1rem;
         text-align: left;
-        border-top: 1px solid var(--border);
+        vertical-align: top;
       }
-      th {
+      thead th {
+        position: sticky;
+        top: 0;
+        background: color-mix(in srgb, var(--card) 92%, var(--muted));
         color: var(--muted);
         font-weight: 500;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        border-bottom: 1px solid var(--border);
+      }
+      tbody tr:not(.day-divider):hover td {
+        background: color-mix(in srgb, var(--accent) 6%, transparent);
+      }
+      tbody td {
+        border-top: 1px solid var(--border);
+      }
+      tr.day-divider td {
+        padding: 0.65rem 1rem 0.35rem;
+        border-top: 1px solid var(--border);
+        background: color-mix(in srgb, var(--muted) 8%, var(--card));
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--text);
+      }
+      tr.day-divider:first-child td {
+        border-top: none;
+      }
+      td.time {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        width: 4.5rem;
+        color: var(--muted);
       }
       .preview {
-        max-width: 420px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        max-width: 100%;
+        line-height: 1.4;
       }
-      a {
+      .preview-line {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      a.btn-link {
+        display: inline-block;
+        font-size: 0.75rem;
+        font-weight: 500;
+        padding: 0.2rem 0.5rem;
+        border-radius: 6px;
+        text-decoration: none;
+        border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
         color: var(--accent);
+      }
+      a.btn-link:hover {
+        background: color-mix(in srgb, var(--accent) 12%, transparent);
       }
     </style>
   </head>
   <body>
     <header>
-      <div>
-        <h1>Lịch đăng bài (30 ngày)</h1>
-        <p class="meta" id="syncMeta">Đang tải…</p>
+      <div class="header-top">
+        <div>
+          <h1>Lịch đăng bài (30 ngày)</h1>
+          <p class="meta" id="syncMeta">Đang tải…</p>
+        </div>
+        <button type="button" id="reloadBtn">Tải lại</button>
       </div>
-      <button type="button" id="reloadBtn">Tải lại</button>
+      <div class="toolbar" id="toolbar" hidden>
+        <label for="pageFilter">Page</label>
+        <select id="pageFilter" aria-label="Chọn Page"></select>
+      </div>
     </header>
     <main id="content">
       <p class="empty">Đang tải dữ liệu…</p>
     </main>
     <script>
+      const STORAGE_KEY = 'schedule-selected-page-id';
       const content = document.getElementById('content');
       const syncMeta = document.getElementById('syncMeta');
       const reloadBtn = document.getElementById('reloadBtn');
+      const pageFilter = document.getElementById('pageFilter');
+      const toolbar = document.getElementById('toolbar');
+
+      let pagesCache = [];
 
       function escapeHtml(s) {
         return String(s)
@@ -171,59 +263,143 @@
           .replace(/"/g, '&quot;');
       }
 
+      /** YYYY-MM-DD → dd/mm/yyyy */
+      function formatYmd(ymd) {
+        if (!ymd) return '—';
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd).trim());
+        if (!m) return String(ymd);
+        return `${m[3]}/${m[2]}/${m[1]}`;
+      }
+
       function formatSyncedAt(iso) {
         if (!iso) return '—';
         try {
-          return new Intl.DateTimeFormat('vi-VN', {
+          return new Intl.DateTimeFormat('en-GB', {
             timeZone: 'Asia/Ho_Chi_Minh',
-            dateStyle: 'short',
-            timeStyle: 'medium',
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false,
           }).format(new Date(iso));
         } catch {
           return iso;
         }
       }
 
-      function renderPage(page) {
+      function formatDayHeading(ymd) {
+        try {
+          const [y, m, d] = ymd.split('-').map(Number);
+          const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+          const weekday = new Intl.DateTimeFormat('vi-VN', {
+            timeZone: 'Asia/Ho_Chi_Minh',
+            weekday: 'long',
+          }).format(dt);
+          return `${weekday}, ${formatYmd(ymd)}`;
+        } catch {
+          return formatYmd(ymd);
+        }
+      }
+
+      function sortPages(list) {
+        return [...list].sort((a, b) =>
+          (a.pageName || '').localeCompare(b.pageName || '', 'vi')
+        );
+      }
+
+      function pickDefaultPageId(sorted) {
+        if (!sorted.length) return '';
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved && sorted.some((p) => p.pageId === saved)) return saved;
+        return sorted[0].pageId;
+      }
+
+      function fillPageFilter(sorted, selectedId) {
+        pageFilter.innerHTML = sorted
+          .map((p) => {
+            const count = p.scheduledCount || 0;
+            const suffix = p.error ? ' — lỗi' : ` (${count} bài)`;
+            return `<option value="${escapeHtml(p.pageId)}"${p.pageId === selectedId ? ' selected' : ''}>${escapeHtml(p.pageName)}${escapeHtml(suffix)}</option>`;
+          })
+          .join('');
+        toolbar.hidden = sorted.length <= 1;
+      }
+
+      function renderPageBody(page) {
+        const chips = [];
+        if (page.error) {
+          chips.push(`<span class="chip err">${escapeHtml(page.error)}</span>`);
+        } else {
+          chips.push(
+            `<span class="chip accent"><strong>${page.scheduledCount || 0}</strong> bài đã lên lịch</span>`
+          );
+        }
+        if (page.lastScheduledDay) {
+          chips.push(
+            `<span class="chip">Đến ngày <strong>${escapeHtml(formatYmd(page.lastScheduledDay))}</strong></span>`
+          );
+        }
+        if (page.slots && page.slots.length) {
+          chips.push(
+            `<span class="chip">Giờ: <strong>${page.slots.map(escapeHtml).join(', ')}</strong></span>`
+          );
+        }
+
         const rows = [];
         const days = Object.keys(page.postsByDay || {}).sort();
         for (const day of days) {
+          rows.push(`<tr class="day-divider"><td colspan="3">${escapeHtml(formatDayHeading(day))}</td></tr>`);
           for (const post of page.postsByDay[day]) {
             const link = post.permalink
-              ? `<a href="${escapeHtml(post.permalink)}" target="_blank" rel="noopener">FB</a>`
-              : '—';
+              ? `<a class="btn-link" href="${escapeHtml(post.permalink)}" target="_blank" rel="noopener">Mở FB</a>`
+              : '';
             rows.push(
-              `<tr><td>${escapeHtml(day)}</td><td>${escapeHtml(post.time)}</td>` +
-                `<td class="preview" title="${escapeHtml(post.messagePreview || '')}">${escapeHtml(post.messagePreview || '—')}</td>` +
+              `<tr><td class="time">${escapeHtml(post.time)}</td>` +
+                `<td class="preview"><span class="preview-line" title="${escapeHtml(post.messagePreview || '')}">${escapeHtml(post.messagePreview || '—')}</span></td>` +
                 `<td>${link}</td></tr>`
             );
           }
         }
 
-        const last = page.lastScheduledDay
-          ? `Lên lịch đến <strong>${escapeHtml(page.lastScheduledDay)}</strong>`
-          : 'Chưa có bài trong cửa sổ';
-        const slots =
-          page.slots && page.slots.length
-            ? `Khung giờ: <strong>${page.slots.map(escapeHtml).join(', ')}</strong>`
-            : 'Khung giờ: —';
-
-        const errBadge = page.error
-          ? `<span class="badge err">${escapeHtml(page.error)}</span>`
-          : `<span class="badge">${page.scheduledCount || 0} bài</span>`;
-
-        const table =
-          rows.length > 0
-            ? `<table><thead><tr><th>Ngày</th><th>Giờ</th><th>Nội dung</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table>`
-            : '<p class="empty" style="padding:1rem">Không có bài đã lên lịch.</p>';
+        if (!rows.length) {
+          return (
+            `<div class="schedule-card"><div class="summary">${chips.join('')}</div>` +
+            '<p class="empty" style="margin:0;border:none;box-shadow:none;border-radius:0">Không có bài đã lên lịch trong 30 ngày tới.</p></div>'
+          );
+        }
 
         return (
-          `<article class="page-card">` +
-          `<div class="page-head"><span class="page-name">${escapeHtml(page.pageName)}</span>${errBadge}</div>` +
-          `<div class="slots">${last} · ${slots}</div>` +
-          table +
-          `</article>`
+          `<div class="schedule-card"><div class="summary">${chips.join('')}</div>` +
+          `<table><thead><tr><th>Giờ</th><th>Nội dung</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`
         );
+      }
+
+      function renderSelectedPage() {
+        const id = pageFilter.value;
+        const page = pagesCache.find((p) => p.pageId === id);
+        if (!page) {
+          content.innerHTML = '<p class="empty">Không tìm thấy page.</p>';
+          return;
+        }
+        localStorage.setItem(STORAGE_KEY, id);
+        content.innerHTML = renderPageBody(page);
+      }
+
+      function applySnapshot(data) {
+        syncMeta.textContent =
+          `Đồng bộ lúc ${formatSyncedAt(data.syncedAt)} · ${formatYmd(data.windowStart)} → ${formatYmd(data.windowEnd)} (VN)`;
+        pagesCache = sortPages(data.pages || []);
+        if (!pagesCache.length) {
+          toolbar.hidden = true;
+          content.innerHTML = '<p class="empty">Không có page nào.</p>';
+          return;
+        }
+        const selectedId = pickDefaultPageId(pagesCache);
+        fillPageFilter(pagesCache, selectedId);
+        pageFilter.value = selectedId;
+        renderSelectedPage();
       }
 
       async function load() {
@@ -234,23 +410,20 @@
           const data = await res.json();
           if (!res.ok) {
             syncMeta.textContent = '';
+            toolbar.hidden = true;
             content.innerHTML = `<p class="error">${escapeHtml(data.error || 'Lỗi tải dữ liệu')}</p>`;
             return;
           }
-          syncMeta.textContent = `Đồng bộ lúc ${formatSyncedAt(data.syncedAt)} · ${data.windowStart} → ${data.windowEnd} (VN)`;
-          const pages = data.pages || [];
-          if (!pages.length) {
-            content.innerHTML = '<p class="empty">Không có page nào.</p>';
-            return;
-          }
-          content.innerHTML = pages.map(renderPage).join('');
+          applySnapshot(data);
         } catch (e) {
+          toolbar.hidden = true;
           content.innerHTML = `<p class="error">${escapeHtml(e.message)}</p>`;
         } finally {
           reloadBtn.disabled = false;
         }
       }
 
+      pageFilter.addEventListener('change', renderSelectedPage);
       reloadBtn.addEventListener('click', load);
       load();
     </script>
