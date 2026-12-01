@@ -239,8 +239,8 @@
     <footer>
       Cập nhật qua API (PATCH, upsert theo <strong>name</strong>). Trường JSON theo thứ tự cột:
       <strong>name</strong> · <strong>editedCount</strong> · <strong>uneditedCount</strong> ·
-      <strong>originChannel</strong> · <strong>channel</strong>
-      <code id="curl-hint">curl -X PATCH "%ORIGIN%/api/source" -H "Content-Type: application/json" -d "{\"name\":\"TenKho\",\"editedCount\":0,\"uneditedCount\":0,\"originChannel\":\"Kenh goc\",\"channel\":\"Kenh dang\"}"</code>
+      <strong>originChannel</strong> · <strong>channel</strong> · <strong>muse</strong>
+      <code id="curl-hint">curl -X PATCH "%ORIGIN%/api/source" -H "Content-Type: application/json" -d "{\"name\":\"TenKho\",\"editedCount\":0,\"uneditedCount\":0,\"originChannel\":\"Kenh goc\",\"channel\":\"Kenh dang\",\"muse\":\"Ten muse\"}"</code>
     </footer>
     <script>
       const content = document.getElementById('content');
@@ -256,6 +256,7 @@
         { label: 'Chưa edit', thClass: 'num' },
         { label: 'Kênh gốc', thClass: '' },
         { label: 'Kênh đăng', thClass: '' },
+        { label: 'Muse', thClass: '' },
         { label: 'Cập nhật', thClass: '' },
       ];
       const COLSPAN = TABLE_COLUMNS.length;
@@ -315,7 +316,8 @@
           return (
             fold(row.name).includes(q) ||
             fold(row.originChannel).includes(q) ||
-            fold(row.channel).includes(q)
+            fold(row.channel).includes(q) ||
+            fold(row.muse).includes(q)
           );
         });
 
@@ -343,6 +345,7 @@
                 <td class="num">${escapeHtml(row.uneditedCount ?? 0)}</td>
                 <td class="channel">${escapeHtml(row.originChannel || '—')}</td>
                 <td class="channel">${escapeHtml(row.channel || '—')}</td>
+                <td class="channel">${escapeHtml(row.muse || '—')}</td>
                 <td>${escapeHtml(formatSyncedAt(row.updatedAt))}</td>
               </tr>`
             )

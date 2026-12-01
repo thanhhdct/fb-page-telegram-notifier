@@ -439,9 +439,10 @@
         pageSearch.setAttribute('aria-expanded', pageListOpen ? 'true' : 'false');
       }
 
-      function openPageList() {
+      function openPageList(query) {
         pageListOpen = true;
-        renderPageList(pageSearch.value);
+        const q = query !== undefined ? query : pageSearch.value;
+        renderPageList(q);
       }
 
       function closePageList() {
@@ -571,7 +572,7 @@
 
       pageSearch.addEventListener('focus', () => {
         pageSearch.select();
-        openPageList();
+        openPageList('');
       });
       pageSearch.addEventListener('input', () => {
         openPageList();
