@@ -2,6 +2,7 @@ node_modules/
 .env
 state.json
 schedule-snapshot.json
+video-warehouses.json
 .vercel-upload/
 .DS_Store
 *.log

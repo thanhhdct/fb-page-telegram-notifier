@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kho video (source)</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #0f1419;
+        --surface: #151c27;
+        --card: #1a2332;
+        --border: #2d3a4d;
+        --text: #e7ecf3;
+        --muted: #8b9cb3;
+        --accent: #4a9eff;
+        --err: #f87171;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #eef1f5;
+          --surface: #fff;
+          --card: #fff;
+          --border: #d8e0ea;
+          --text: #1a2332;
+          --muted: #5c6b80;
+          --accent: #1877f2;
+          --err: #dc2626;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.45;
+        min-height: 100vh;
+      }
+      header {
+        background: var(--surface);
+        padding: 1rem 1.25rem 1.25rem;
+        border-bottom: 1px solid var(--border);
+      }
+      .header-top {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem 1rem;
+        align-items: flex-start;
+        justify-content: space-between;
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 1.2rem;
+        margin: 0 0 0.25rem;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+      }
+      .meta {
+        font-size: 0.8125rem;
+        color: var(--muted);
+        margin: 0;
+      }
+      button {
+        background: var(--accent);
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        padding: 0.5rem 1rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: wait;
+      }
+      .toolbar {
+        max-width: 1100px;
+        margin: 0.75rem auto 0;
+        display: flex;
+        gap: 0.75rem;
+        align-items: end;
+        flex-wrap: wrap;
+      }
+      .filter-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+        flex: 1;
+        min-width: 200px;
+      }
+      .filter-field label {
+        font-size: 0.8125rem;
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .filter-field input[type='search'] {
+        width: 100%;
+        padding: 0.5rem 0.75rem;
+        font-size: 0.9375rem;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--text);
+      }
+      main {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 1.25rem 1.25rem 2.5rem;
+      }
+      .empty,
+      .error {
+        padding: 2.5rem 1rem;
+        text-align: center;
+        color: var(--muted);
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+      }
+      .error {
+        color: var(--err);
+      }
+      .summary {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+      }
+      .chip {
+        font-size: 0.8125rem;
+        padding: 0.35rem 0.65rem;
+        border-radius: 8px;
+        background: var(--card);
+        border: 1px solid var(--border);
+      }
+      .source-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: auto;
+        box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 6%, transparent);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.875rem;
+      }
+      th,
+      td {
+        padding: 0.55rem 1rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      thead th {
+        background: color-mix(in srgb, var(--card) 92%, var(--muted));
+        color: var(--muted);
+        font-weight: 500;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        border-bottom: 1px solid var(--border);
+      }
+      tbody tr:not(:last-child) td {
+        border-bottom: 1px solid var(--border);
+      }
+      td.num {
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+        white-space: nowrap;
+      }
+      th.num {
+        text-align: right;
+      }
+      .channel {
+        max-width: 320px;
+        word-break: break-word;
+      }
+      footer {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 0 1.25rem 2rem;
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+      footer code {
+        font-size: 0.7rem;
+        display: block;
+        margin-top: 0.35rem;
+        padding: 0.5rem 0.65rem;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow-x: auto;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="header-top">
+        <div>
+          <h1>Kho video</h1>
+          <p class="meta" id="sync-meta">—</p>
+        </div>
+        <button type="button" id="reload-btn">Tải lại</button>
+      </div>
+      <div class="toolbar">
+        <div class="filter-field">
+          <label for="name-search">Tìm tên kho / kênh</label>
+          <input type="search" id="name-search" placeholder="Gõ để lọc…" autocomplete="off" />
+        </div>
+      </div>
+    </header>
+    <main id="content">
+      <p class="empty">Đang tải…</p>
+    </main>
+    <footer>
+      Cập nhật qua API (PATCH, upsert theo <strong>name</strong>):
+      <code id="curl-hint">curl -X PATCH "%ORIGIN%/api/source" -H "Content-Type: application/json" -d "{\"name\":\"TenKho\",\"editedCount\":0,\"uneditedCount\":0,\"channel\":\"\"}"</code>
+    </footer>
+    <script>
+      const content = document.getElementById('content');
+      const syncMeta = document.getElementById('sync-meta');
+      const reloadBtn = document.getElementById('reload-btn');
+      const nameSearch = document.getElementById('name-search');
+      const curlHint = document.getElementById('curl-hint');
+      curlHint.textContent = curlHint.textContent.replace('%ORIGIN%', location.origin);
+
+      let itemsCache = [];
+
+      function escapeHtml(s) {
+        return String(s ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function fold(s) {
+        return String(s || '')
+          .normalize('NFD')
+          .replace(/\p{M}/gu, '')
+          .toLowerCase();
+      }
+
+      function formatSyncedAt(iso) {
+        if (!iso) return '—';
+        try {
+          return new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Asia/Ho_Chi_Minh',
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+          }).format(new Date(iso));
+        } catch {
+          return String(iso);
+        }
+      }
+
+      function renderTable(items) {
+        const q = fold(nameSearch.value.trim());
+        const filtered = items.filter((row) => {
+          if (!q) return true;
+          return (
+            fold(row.name).includes(q) ||
+            fold(row.channel).includes(q)
+          );
+        });
+
+        const editedSum = filtered.reduce((a, r) => a + (Number(r.editedCount) || 0), 0);
+        const uneditedSum = filtered.reduce((a, r) => a + (Number(r.uneditedCount) || 0), 0);
+
+        const chips = [
+          `<span class="chip"><strong>${filtered.length}</strong> kho</span>`,
+          `<span class="chip">Đã edit: <strong>${editedSum}</strong></span>`,
+          `<span class="chip">Chưa edit: <strong>${uneditedSum}</strong></span>`,
+        ];
+
+        if (!items.length) {
+          content.innerHTML =
+            '<p class="empty">Chưa có kho nào. Gọi PATCH /api/source để thêm.</p>';
+          return;
+        }
+
+        if (!filtered.length) {
+          content.innerHTML =
+            `<div class="source-card"><div class="summary" style="padding:1rem">${chips.join('')}</div>` +
+            '<p class="empty" style="margin:0;border:none;box-shadow:none">Không khớp từ khóa.</p></div>';
+          return;
+        }
+
+        const rows = filtered
+          .map(
+            (row) =>
+              `<tr>
+                <td>${escapeHtml(row.name)}</td>
+                <td class="num">${escapeHtml(row.editedCount ?? 0)}</td>
+                <td class="num">${escapeHtml(row.uneditedCount ?? 0)}</td>
+                <td class="channel">${escapeHtml(row.channel || '—')}</td>
+                <td>${escapeHtml(formatSyncedAt(row.updatedAt))}</td>
+              </tr>`
+          )
+          .join('');
+
+        content.innerHTML =
+          `<div class="source-card"><div class="summary" style="padding:1rem 1rem 0">${chips.join('')}</div>` +
+          `<table><thead><tr>
+            <th>Tên kho video</th>
+            <th class="num">Đã edit</th>
+            <th class="num">Chưa edit</th>
+            <th>Kênh đăng</th>
+            <th>Cập nhật</th>
+          </tr></thead><tbody>${rows}</tbody></table></div>`;
+      }
+
+      async function load() {
+        reloadBtn.disabled = true;
+        content.innerHTML = '<p class="empty">Đang tải…</p>';
+        try {
+          const res = await fetch('/api/source', { cache: 'no-store' });
+          const data = await res.json();
+          if (!res.ok) {
+            syncMeta.textContent = '';
+            content.innerHTML = `<p class="error">${escapeHtml(data.error || 'Lỗi tải dữ liệu')}</p>`;
+            return;
+          }
+          itemsCache = Array.isArray(data.items) ? data.items : [];
+          syncMeta.textContent = `Dữ liệu cập nhật lúc ${formatSyncedAt(data.updatedAt)} (VN)`;
+          renderTable(itemsCache);
+        } catch (e) {
+          content.innerHTML = `<p class="error">${escapeHtml(e.message)}</p>`;
+        } finally {
+          reloadBtn.disabled = false;
+        }
+      }
+
+      nameSearch.addEventListener('input', () => renderTable(itemsCache));
+      reloadBtn.addEventListener('click', load);
+      load();
+    </script>
+  </body>
+</html>

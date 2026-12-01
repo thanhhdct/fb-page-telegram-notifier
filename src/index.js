@@ -15,6 +15,10 @@ import {
   syncScheduleSnapshot,
 } from '../lib/scheduleSync.js';
 import { loadScheduleSnapshot } from '../lib/scheduleStore.js';
+import {
+  loadVideoWarehouseSnapshot,
+  upsertWarehouseItem,
+} from '../lib/videoWarehouseStore.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const { PORT = 3000, CHECK_INTERVAL_MINUTES = '5' } = process.env;
@@ -65,6 +69,10 @@ app.get('/schedule', (_req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'schedule.html'));
 });
 
+app.get('/source', (_req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'source.html'));
+});
+
 app.get('/api/schedule', async (_req, res) => {
   const snapshot = await loadScheduleSnapshot();
   if (!snapshot) {
@@ -75,6 +83,27 @@ app.get('/api/schedule', async (_req, res) => {
   }
   res.json({ ok: true, ...snapshot });
 });
+
+app.get('/api/source', async (_req, res) => {
+  const snapshot = await loadVideoWarehouseSnapshot();
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ ok: true, ...snapshot });
+});
+
+async function handleSourceWrite(req, res) {
+  const body = req.body;
+  if (!body || typeof body !== 'object') {
+    return res.status(400).json({ ok: false, error: 'Body phải là JSON (name bắt buộc).' });
+  }
+  const result = await upsertWarehouseItem(body);
+  if (!result.ok) {
+    return res.status(result.status || 400).json({ ok: false, error: result.error });
+  }
+  res.json({ ok: true, item: result.item, updatedAt: result.snapshot.updatedAt });
+}
+
+app.patch('/api/source', handleSourceWrite);
+app.post('/api/source', handleSourceWrite);
 
 app.post('/api/schedule/sync', async (req, res) => {
   const secret = (process.env.CRON_SECRET || '').trim();

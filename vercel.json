@@ -4,7 +4,9 @@
     { "source": "/telegram", "destination": "/api/telegram" },
     { "source": "/health", "destination": "/api/health" },
     { "source": "/schedule", "destination": "/schedule.html" },
+    { "source": "/source", "destination": "/source.html" },
     { "source": "/api/schedule", "destination": "/api/schedule.js" },
-    { "source": "/api/schedule/sync", "destination": "/api/schedule/sync.js" }
+    { "source": "/api/schedule/sync", "destination": "/api/schedule/sync.js" },
+    { "source": "/api/source", "destination": "/api/source.js" }
   ]
 }
