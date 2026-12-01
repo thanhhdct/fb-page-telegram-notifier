@@ -229,7 +229,7 @@
     </main>
     <footer>
       Cập nhật qua API (PATCH, upsert theo <strong>name</strong>):
-      <code id="curl-hint">curl -X PATCH "%ORIGIN%/api/source" -H "Content-Type: application/json" -d "{\"name\":\"TenKho\",\"editedCount\":0,\"uneditedCount\":0,\"channel\":\"\"}"</code>
+      <code id="curl-hint">curl -X PATCH "%ORIGIN%/api/source" -H "Content-Type: application/json" -d "{\"name\":\"TenKho\",\"editedCount\":0,\"uneditedCount\":0,\"originChannel\":\"\",\"channel\":\"\"}"</code>
     </footer>
     <script>
       const content = document.getElementById('content');
@@ -278,6 +278,7 @@
           if (!q) return true;
           return (
             fold(row.name).includes(q) ||
+            fold(row.originChannel).includes(q) ||
             fold(row.channel).includes(q)
           );
         });
@@ -311,6 +312,7 @@
                 <td>${escapeHtml(row.name)}</td>
                 <td class="num">${escapeHtml(row.editedCount ?? 0)}</td>
                 <td class="num">${escapeHtml(row.uneditedCount ?? 0)}</td>
+                <td class="channel">${escapeHtml(row.originChannel || '—')}</td>
                 <td class="channel">${escapeHtml(row.channel || '—')}</td>
                 <td>${escapeHtml(formatSyncedAt(row.updatedAt))}</td>
               </tr>`
@@ -323,6 +325,7 @@
             <th>Tên kho video</th>
             <th class="num">Đã edit</th>
             <th class="num">Chưa edit</th>
+            <th>Kênh gốc</th>
             <th>Kênh đăng</th>
             <th>Cập nhật</th>
           </tr></thead><tbody>${rows}</tbody></table></div>`;

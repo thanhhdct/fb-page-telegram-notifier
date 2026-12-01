@@ -1,4 +1,5 @@
 import {
+  clearVideoWarehouseSnapshot,
   loadVideoWarehouseSnapshot,
   upsertWarehouseItem,
 } from '../lib/videoWarehouseStore.js';
@@ -21,6 +22,11 @@ export default async function handler(req, res) {
   if (req.method === 'GET') {
     const snapshot = await loadVideoWarehouseSnapshot();
     return res.status(200).json({ ok: true, ...snapshot });
+  }
+
+  if (req.method === 'DELETE') {
+    const snapshot = await clearVideoWarehouseSnapshot();
+    return res.status(200).json({ ok: true, cleared: true, ...snapshot });
   }
 
   if (req.method === 'PATCH' || req.method === 'POST') {

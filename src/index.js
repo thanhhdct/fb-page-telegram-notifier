@@ -16,6 +16,7 @@ import {
 } from '../lib/scheduleSync.js';
 import { loadScheduleSnapshot } from '../lib/scheduleStore.js';
 import {
+  clearVideoWarehouseSnapshot,
   loadVideoWarehouseSnapshot,
   upsertWarehouseItem,
 } from '../lib/videoWarehouseStore.js';
@@ -105,6 +106,12 @@ async function handleSourceWrite(req, res) {
   }
   res.json({ ok: true, item: result.item, updatedAt: result.snapshot.updatedAt });
 }
+
+app.delete('/api/source', async (_req, res) => {
+  const snapshot = await clearVideoWarehouseSnapshot();
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ ok: true, cleared: true, ...snapshot });
+});
 
 app.patch('/api/source', handleSourceWrite);
 app.post('/api/source', handleSourceWrite);
