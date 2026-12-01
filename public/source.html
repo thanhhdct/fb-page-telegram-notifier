@@ -169,6 +169,15 @@
       tbody tr:not(:last-child) td {
         border-bottom: 1px solid var(--border);
       }
+      tbody tr.empty-row td {
+        text-align: center;
+        color: var(--muted);
+        padding: 2rem 1rem;
+        font-size: 0.875rem;
+      }
+      tbody tr.empty-row td.error {
+        color: var(--err);
+      }
       td.num {
         font-variant-numeric: tabular-nums;
         text-align: right;
@@ -228,8 +237,10 @@
       <p class="empty">Đang tải…</p>
     </main>
     <footer>
-      Cập nhật qua API (PATCH, upsert theo <strong>name</strong>):
-      <code id="curl-hint">curl -X PATCH "%ORIGIN%/api/source" -H "Content-Type: application/json" -d "{\"name\":\"TenKho\",\"editedCount\":0,\"uneditedCount\":0,\"originChannel\":\"\",\"channel\":\"\"}"</code>
+      Cập nhật qua API (PATCH, upsert theo <strong>name</strong>). Trường JSON theo thứ tự cột:
+      <strong>name</strong> · <strong>editedCount</strong> · <strong>uneditedCount</strong> ·
+      <strong>originChannel</strong> · <strong>channel</strong>
+      <code id="curl-hint">curl -X PATCH "%ORIGIN%/api/source" -H "Content-Type: application/json" -d "{\"name\":\"TenKho\",\"editedCount\":0,\"uneditedCount\":0,\"originChannel\":\"Kenh goc\",\"channel\":\"Kenh dang\"}"</code>
     </footer>
     <script>
       const content = document.getElementById('content');
@@ -237,9 +248,34 @@
       const reloadBtn = document.getElementById('reload-btn');
       const nameSearch = document.getElementById('name-search');
       const curlHint = document.getElementById('curl-hint');
-      curlHint.textContent = curlHint.textContent.replace('%ORIGIN%', location.origin);
+      curlHint.textContent = curlHint.textContent.replace(/%ORIGIN%/g, location.origin);
+
+      const TABLE_COLUMNS = [
+        { label: 'Tên kho video', thClass: '' },
+        { label: 'Đã edit', thClass: 'num' },
+        { label: 'Chưa edit', thClass: 'num' },
+        { label: 'Kênh gốc', thClass: '' },
+        { label: 'Kênh đăng', thClass: '' },
+        { label: 'Cập nhật', thClass: '' },
+      ];
+      const COLSPAN = TABLE_COLUMNS.length;
 
       let itemsCache = [];
+
+      function tableHeadHtml() {
+        const heads = TABLE_COLUMNS.map(
+          (col) => `<th${col.thClass ? ` class="${col.thClass}"` : ''}>${col.label}</th>`
+        ).join('');
+        return `<thead><tr>${heads}</tr></thead>`;
+      }
+
+      function renderSourceCard(summaryHtml, tbodyHtml) {
+        return (
+          `<div class="source-card">` +
+          (summaryHtml ? `<div class="summary" style="padding:1rem 1rem 0">${summaryHtml}</div>` : '') +
+          `<table>${tableHeadHtml()}<tbody>${tbodyHtml}</tbody></table></div>`
+        );
+      }
 
       function escapeHtml(s) {
         return String(s ?? '')
@@ -292,23 +328,16 @@
           `<span class="chip">Chưa edit: <strong>${uneditedSum}</strong></span>`,
         ];
 
+        let tbodyHtml;
         if (!items.length) {
-          content.innerHTML =
-            '<p class="empty">Chưa có kho nào. Gọi PATCH /api/source để thêm.</p>';
-          return;
-        }
-
-        if (!filtered.length) {
-          content.innerHTML =
-            `<div class="source-card"><div class="summary" style="padding:1rem">${chips.join('')}</div>` +
-            '<p class="empty" style="margin:0;border:none;box-shadow:none">Không khớp từ khóa.</p></div>';
-          return;
-        }
-
-        const rows = filtered
-          .map(
-            (row) =>
-              `<tr>
+          tbodyHtml = `<tr class="empty-row"><td colspan="${COLSPAN}">Chưa có kho nào. Gọi PATCH /api/source để thêm.</td></tr>`;
+        } else if (!filtered.length) {
+          tbodyHtml = `<tr class="empty-row"><td colspan="${COLSPAN}">Không khớp từ khóa.</td></tr>`;
+        } else {
+          tbodyHtml = filtered
+            .map(
+              (row) =>
+                `<tr>
                 <td>${escapeHtml(row.name)}</td>
                 <td class="num">${escapeHtml(row.editedCount ?? 0)}</td>
                 <td class="num">${escapeHtml(row.uneditedCount ?? 0)}</td>
@@ -316,37 +345,38 @@
                 <td class="channel">${escapeHtml(row.channel || '—')}</td>
                 <td>${escapeHtml(formatSyncedAt(row.updatedAt))}</td>
               </tr>`
-          )
-          .join('');
+            )
+            .join('');
+        }
 
-        content.innerHTML =
-          `<div class="source-card"><div class="summary" style="padding:1rem 1rem 0">${chips.join('')}</div>` +
-          `<table><thead><tr>
-            <th>Tên kho video</th>
-            <th class="num">Đã edit</th>
-            <th class="num">Chưa edit</th>
-            <th>Kênh gốc</th>
-            <th>Kênh đăng</th>
-            <th>Cập nhật</th>
-          </tr></thead><tbody>${rows}</tbody></table></div>`;
+        content.innerHTML = renderSourceCard(chips.join(''), tbodyHtml);
       }
 
       async function load() {
         reloadBtn.disabled = true;
-        content.innerHTML = '<p class="empty">Đang tải…</p>';
+        content.innerHTML = renderSourceCard(
+          '',
+          `<tr class="empty-row"><td colspan="${COLSPAN}">Đang tải…</td></tr>`
+        );
         try {
           const res = await fetch('/api/source', { cache: 'no-store' });
           const data = await res.json();
           if (!res.ok) {
             syncMeta.textContent = '';
-            content.innerHTML = `<p class="error">${escapeHtml(data.error || 'Lỗi tải dữ liệu')}</p>`;
+            content.innerHTML = renderSourceCard(
+              '',
+              `<tr class="empty-row"><td colspan="${COLSPAN}" class="error">${escapeHtml(data.error || 'Lỗi tải dữ liệu')}</td></tr>`
+            );
             return;
           }
           itemsCache = Array.isArray(data.items) ? data.items : [];
           syncMeta.textContent = `Dữ liệu cập nhật lúc ${formatSyncedAt(data.updatedAt)} (VN)`;
           renderTable(itemsCache);
         } catch (e) {
-          content.innerHTML = `<p class="error">${escapeHtml(e.message)}</p>`;
+          content.innerHTML = renderSourceCard(
+            '',
+            `<tr class="empty-row"><td colspan="${COLSPAN}" class="error">${escapeHtml(e.message)}</td></tr>`
+          );
         } finally {
           reloadBtn.disabled = false;
         }
