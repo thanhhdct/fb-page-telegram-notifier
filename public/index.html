@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FB Page Notifier</title>
+    <link rel="stylesheet" href="/shared-nav.css" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #0f1419;
+        --surface: #151c27;
+        --card: #1a2332;
+        --border: #2d3a4d;
+        --text: #e7ecf3;
+        --muted: #8b9cb3;
+        --accent: #4a9eff;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #eef1f5;
+          --surface: #fff;
+          --card: #fff;
+          --border: #d8e0ea;
+          --text: #1a2332;
+          --muted: #5c6b80;
+          --accent: #1877f2;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.45;
+        min-height: 100vh;
+      }
+      main {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 2rem 1.25rem 3rem;
+      }
+      h1 {
+        font-size: 1.35rem;
+        margin: 0 0 0.35rem;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+      }
+      .lead {
+        margin: 0 0 1.5rem;
+        color: var(--muted);
+        font-size: 0.9375rem;
+      }
+      .menu-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 1rem;
+      }
+      .menu-card {
+        display: block;
+        padding: 1.25rem 1.35rem;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        text-decoration: none;
+        color: inherit;
+        box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 6%, transparent);
+        transition: border-color 0.12s ease, box-shadow 0.12s ease;
+      }
+      .menu-card:hover {
+        border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+        box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 12%, transparent);
+      }
+      .menu-card h2 {
+        margin: 0 0 0.4rem;
+        font-size: 1.05rem;
+        font-weight: 600;
+        color: var(--accent);
+      }
+      .menu-card p {
+        margin: 0;
+        font-size: 0.875rem;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="nav-bar">
+      <nav class="app-nav" aria-label="Menu">
+        <a href="/schedule">Lịch đăng</a>
+        <a href="/source">Source</a>
+      </nav>
+    </div>
+    <main>
+      <h1>FB Page Notifier</h1>
+      <p class="lead">Chọn màn hình cần mở.</p>
+      <div class="menu-grid">
+        <a class="menu-card" href="/schedule">
+          <h2>Lịch đăng</h2>
+          <p>Xem lịch đăng bài Facebook Page (30 ngày), lọc theo page và nội dung.</p>
+        </a>
+        <a class="menu-card" href="/source">
+          <h2>Source</h2>
+          <p>Danh sách kho video: đã edit, chưa edit và kênh đăng.</p>
+        </a>
+      </div>
+    </main>
+  </body>
+</html>
