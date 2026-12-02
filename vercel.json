@@ -7,6 +7,7 @@
     { "source": "/source", "destination": "/source.html" },
     { "source": "/api/schedule", "destination": "/api/schedule.js" },
     { "source": "/api/schedule/sync", "destination": "/api/schedule/sync.js" },
-    { "source": "/api/source", "destination": "/api/source.js" }
+    { "source": "/api/source", "destination": "/api/source.js" },
+    { "source": "/api/debug-fb", "destination": "/api/debug-fb.js" }
   ]
 }
