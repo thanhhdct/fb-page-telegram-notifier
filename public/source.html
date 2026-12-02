@@ -191,6 +191,17 @@
       th.num {
         text-align: right;
       }
+      button.btn-del {
+        background: transparent;
+        color: var(--err);
+        border: 1px solid var(--err);
+        padding: 0.25rem 0.65rem;
+        font-size: 0.8125rem;
+      }
+      button.btn-del:hover:not(:disabled) {
+        background: var(--err);
+        color: #fff;
+      }
       .channel {
         max-width: 320px;
         word-break: break-word;
@@ -270,6 +281,7 @@
         { label: 'Kênh đăng', thClass: '' },
         { label: 'Muse', thClass: '' },
         { label: 'Cập nhật', thClass: '' },
+        { label: '', thClass: '' },
       ];
       const COLSPAN = TABLE_COLUMNS.length;
 
@@ -413,6 +425,7 @@
                 <td class="channel">${escapeHtml(row.channel || '—')}</td>
                 <td class="channel">${escapeHtml(row.muse || '—')}</td>
                 <td>${escapeHtml(formatSyncedAt(row.updatedAt))}</td>
+                <td><button type="button" class="btn-del" data-name="${escapeHtml(row.name)}">Xóa</button></td>
               </tr>`
             )
             .join('');
@@ -454,6 +467,24 @@
 
       nameSearch.addEventListener('input', () => renderTable(itemsCache));
       museFilter.addEventListener('change', () => renderTable(itemsCache));
+      content.addEventListener('click', async (e) => {
+        const btn = e.target.closest('button.btn-del');
+        if (!btn) return;
+        const name = btn.dataset.name;
+        if (!confirm(`Xóa kho "${name}"? Hành động này không hoàn tác được.`)) return;
+        btn.disabled = true;
+        try {
+          const res = await fetch(`/api/source?name=${encodeURIComponent(name)}`, {
+            method: 'DELETE',
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || 'Xóa thất bại');
+          await load();
+        } catch (err) {
+          alert(err.message);
+          btn.disabled = false;
+        }
+      });
       reloadBtn.addEventListener('click', load);
       load();
     </script>
