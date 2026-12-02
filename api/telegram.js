@@ -3,8 +3,6 @@ import { scanViewMilestones } from '../lib/viewMilestones.js';
 import { sendTelegram } from '../lib/telegram.js';
 import { VIEW_MILESTONES } from '../lib/config.js';
 import { formatMilestoneRanges } from '../lib/format.js';
-import { isScheduleSyncTrigger, syncScheduleAndNotify } from '../lib/scheduleSync.js';
-
 export const config = {
   maxDuration: 60,
 };
@@ -23,17 +21,9 @@ export default async function handler(req, res) {
       waitUntil(
         sendTelegram(
           `FB Page Notifier.\nMốc view: <b>${formatMilestoneRanges(VIEW_MILESTONES)}</b>\n` +
-            'Lệnh: <code>/check</code> — quét view.\n' +
-            '<code>/dongbo_lich</code> — đồng bộ lịch đăng bài.',
+            'Lệnh: <code>/check</code> — quét view.',
           msg.chat.id
         )
-      );
-    } else if (isScheduleSyncTrigger(cmd)) {
-      waitUntil(
-        (async () => {
-          await sendTelegram('⏳ Đang đồng bộ lịch đăng bài các Page…', msg.chat.id);
-          await syncScheduleAndNotify(msg.chat.id);
-        })()
       );
     }
   }

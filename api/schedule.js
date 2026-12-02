@@ -19,7 +19,7 @@ export default async function handler(req, res) {
   if (!snapshot && !manualItems.length) {
     return res.status(404).json({
       ok: false,
-      error: 'Chưa có dữ liệu lịch. Gọi /dongbo_lich trên Telegram để đồng bộ.',
+      error: 'Chưa có dữ liệu lịch. Chưa có bài nào được ghi vào lịch.',
     });
   }
 

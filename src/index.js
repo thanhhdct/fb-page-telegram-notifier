@@ -9,11 +9,7 @@ import { sendTelegram } from '../lib/telegram.js';
 import { getPages } from '../lib/facebook.js';
 import { VIEW_MILESTONES } from '../lib/config.js';
 import { formatMilestoneRanges } from '../lib/format.js';
-import {
-  isScheduleSyncTrigger,
-  syncScheduleAndNotify,
-  syncScheduleSnapshot,
-} from '../lib/scheduleSync.js';
+import { syncScheduleSnapshot } from '../lib/scheduleSync.js';
 import { loadScheduleSnapshot } from '../lib/scheduleStore.js';
 import {
   clearVideoWarehouseSnapshot,
@@ -57,12 +53,9 @@ app.post('/telegram', async (req, res) => {
     await scanViewMilestones(msg.chat.id, true);
   } else if (cmd === '/start' || cmd.startsWith('/start@')) {
     await sendTelegram(
-      `FB Page Notifier.\nMốc view: ${formatMilestoneRanges(VIEW_MILESTONES)}\nLệnh: /check, /dongbo_lich`,
+      `FB Page Notifier.\nMốc view: ${formatMilestoneRanges(VIEW_MILESTONES)}\nLệnh: /check`,
       msg.chat.id
     );
-  } else if (isScheduleSyncTrigger(cmd)) {
-    await sendTelegram('⏳ Đang đồng bộ lịch đăng bài các Page…', msg.chat.id);
-    await syncScheduleAndNotify(msg.chat.id);
   }
 });
 
@@ -83,7 +76,7 @@ app.get('/api/schedule', async (_req, res) => {
   if (!snapshot) {
     return res.status(404).json({
       ok: false,
-      error: 'Chưa có dữ liệu lịch. Gọi /dongbo_lich trên Telegram để đồng bộ.',
+      error: 'Chưa có dữ liệu lịch. Chưa có bài nào được ghi vào lịch.',
     });
   }
   res.json({ ok: true, ...snapshot });
