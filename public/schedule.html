@@ -467,11 +467,11 @@
         return `${p.pageName || p.pageId} (${count} bài)`;
       }
 
-      /** 0 = truly empty (urgent), 1 = has lastScheduledDay, 3 = error */
+      /** 0 = hết lịch nhưng từng đăng, 1 = chưa từng đăng gì, 2 = còn lịch, 3 = error */
       function pageUrgencyRank(p) {
         if (p.error) return 3;
-        if (p.lastScheduledDay && p.scheduledCount > 0) return 1;
-        return 0;
+        if (p.lastScheduledDay && p.scheduledCount > 0) return 2;
+        return p.lastPostDay ? 0 : 1;
       }
 
       function sortPages(list) {
@@ -479,7 +479,7 @@
           const ra = pageUrgencyRank(a);
           const rb = pageUrgencyRank(b);
           if (ra !== rb) return ra - rb;
-          if (ra === 1) {
+          if (ra === 2) {
             const dayCmp = String(a.lastScheduledDay).localeCompare(String(b.lastScheduledDay));
             if (dayCmp !== 0) return dayCmp;
           }
@@ -493,7 +493,8 @@
         if (p.lastScheduledDay) {
           return `${count} bài · đến ${formatYmd(p.lastScheduledDay)}`;
         }
-        return `${count} bài`;
+        if (p.lastPostDay) return `hết lịch · đăng gần nhất ${formatYmd(p.lastPostDay)}`;
+        return 'chưa từng đăng';
       }
 
       function filterPagesByQuery(query) {
@@ -597,7 +598,9 @@
               ? '—'
               : p.lastScheduledDay
                 ? formatYmd(p.lastScheduledDay)
-                : 'Hết lịch';
+                : p.lastPostDay
+                  ? `Hết lịch · đăng gần nhất ${formatYmd(p.lastPostDay)}`
+                  : 'Chưa từng đăng';
             const status = p.error
               ? `<td class="status-err">${escapeHtml(p.error)}</td>`
               : '<td></td>';
@@ -633,6 +636,13 @@
         if (page.lastScheduledDay) {
           chips.push(
             `<span class="chip">Đến ngày <strong>${escapeHtml(formatYmd(page.lastScheduledDay))}</strong></span>`
+          );
+        }
+        if (!page.error && !page.lastScheduledDay) {
+          chips.push(
+            page.lastPostDay
+              ? `<span class="chip">Hết lịch · đăng gần nhất <strong>${escapeHtml(formatYmd(page.lastPostDay))}</strong></span>`
+              : '<span class="chip err">Chưa từng đăng gì</span>'
           );
         }
         if (page.slots && page.slots.length) {
