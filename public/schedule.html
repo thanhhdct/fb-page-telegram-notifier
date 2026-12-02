@@ -326,6 +326,19 @@
         -webkit-box-orient: vertical;
         overflow: hidden;
       }
+      .badge-mbs {
+        display: inline-block;
+        margin-right: 0.4rem;
+        padding: 0.05rem 0.4rem;
+        border-radius: 4px;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        vertical-align: middle;
+        color: var(--accent);
+        border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+        background: color-mix(in srgb, var(--accent) 10%, transparent);
+      }
       a.btn-link {
         display: inline-block;
         font-size: 0.75rem;
@@ -678,9 +691,13 @@
             const link = post.permalink
               ? `<a class="btn-link" href="${escapeHtml(post.permalink)}" target="_blank" rel="noopener">Mở FB</a>`
               : '';
+            const badge =
+              post.source === 'mbs'
+                ? '<span class="badge-mbs" title="Bài ghi thủ công từ Meta Business Suite">MBS</span>'
+                : '';
             rows.push(
               `<tr><td class="time">${escapeHtml(post.time)}</td>` +
-                `<td class="preview"><span class="preview-line" title="${escapeHtml(post.messagePreview || '')}">${escapeHtml(post.messagePreview || '—')}</span></td>` +
+                `<td class="preview"><span class="preview-line" title="${escapeHtml(post.messagePreview || '')}">${badge}${escapeHtml(post.messagePreview || '—')}</span></td>` +
                 `<td>${link}</td></tr>`
             );
           }

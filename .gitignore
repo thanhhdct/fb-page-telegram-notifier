@@ -8,3 +8,4 @@ video-warehouses.json
 *.log
 .vercel
 .env*
+manual-schedule.json

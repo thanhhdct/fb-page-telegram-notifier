@@ -1,4 +1,6 @@
 import { loadScheduleSnapshot } from '../lib/scheduleStore.js';
+import { listManualItems } from '../lib/manualScheduleStore.js';
+import { mergeManualIntoSnapshot } from '../lib/manualScheduleMerge.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -6,13 +8,30 @@ export default async function handler(req, res) {
   }
 
   const snapshot = await loadScheduleSnapshot();
-  if (!snapshot) {
+
+  let manualItems = [];
+  try {
+    manualItems = await listManualItems();
+  } catch (err) {
+    console.warn('[Schedule] manual_schedule unavailable:', err.message);
+  }
+
+  if (!snapshot && !manualItems.length) {
     return res.status(404).json({
       ok: false,
       error: 'Chưa có dữ liệu lịch. Gọi /dongbo_lich trên Telegram để đồng bộ.',
     });
   }
 
+  const base = snapshot || {
+    syncedAt: null,
+    timezone: 'Asia/Ho_Chi_Minh',
+    windowStart: null,
+    windowEnd: null,
+    pageCount: 0,
+    pages: [],
+  };
+
   res.setHeader('Cache-Control', 'no-store');
-  return res.status(200).json({ ok: true, ...snapshot });
+  return res.status(200).json({ ok: true, ...mergeManualIntoSnapshot(base, manualItems) });
 }
