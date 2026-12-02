@@ -100,7 +100,8 @@
         color: var(--muted);
         font-weight: 500;
       }
-      .filter-field input[type='search'] {
+      .filter-field input[type='search'],
+      .filter-field select {
         width: 100%;
         padding: 0.5rem 0.75rem;
         font-size: 0.9375rem;
@@ -108,6 +109,10 @@
         border: 1px solid var(--border);
         background: var(--card);
         color: var(--text);
+      }
+      .filter-field--muse {
+        flex: 0 1 240px;
+        min-width: 180px;
       }
       main {
         max-width: 1100px;
@@ -231,6 +236,12 @@
           <label for="name-search">Tìm tên kho / kênh</label>
           <input type="search" id="name-search" placeholder="Gõ để lọc…" autocomplete="off" />
         </div>
+        <div class="filter-field filter-field--muse">
+          <label for="muse-filter">Muse</label>
+          <select id="muse-filter">
+            <option value="">Tất cả</option>
+          </select>
+        </div>
       </div>
     </header>
     <main id="content">
@@ -247,6 +258,7 @@
       const syncMeta = document.getElementById('sync-meta');
       const reloadBtn = document.getElementById('reload-btn');
       const nameSearch = document.getElementById('name-search');
+      const museFilter = document.getElementById('muse-filter');
       const curlHint = document.getElementById('curl-hint');
       curlHint.textContent = curlHint.textContent.replace(/%ORIGIN%/g, location.origin);
 
@@ -309,9 +321,63 @@
         }
       }
 
+      function normalizeMuse(val) {
+        return String(val || '').trim();
+      }
+
+      function populateMuseFilter(items) {
+        const prev = museFilter.value;
+        const counts = new Map();
+        const labels = new Map();
+        let emptyCount = 0;
+
+        for (const row of items) {
+          const raw = normalizeMuse(row.muse);
+          if (!raw) {
+            emptyCount += 1;
+            continue;
+          }
+          const key = fold(raw);
+          if (!labels.has(key)) labels.set(key, raw);
+          counts.set(key, (counts.get(key) || 0) + 1);
+        }
+
+        const keys = [...labels.keys()].sort((a, b) =>
+          labels.get(a).localeCompare(labels.get(b), 'vi', { numeric: true })
+        );
+
+        const options = [`<option value="">Tất cả (${items.length})</option>`];
+        for (const key of keys) {
+          const label = labels.get(key);
+          const count = counts.get(key) || 0;
+          options.push(
+            `<option value="${escapeHtml(key)}">${escapeHtml(label)} (${count})</option>`
+          );
+        }
+        if (emptyCount > 0) {
+          options.push(`<option value="__empty__">Chưa có Muse (${emptyCount})</option>`);
+        }
+
+        museFilter.innerHTML = options.join('');
+        if (prev && [...museFilter.options].some((o) => o.value === prev)) {
+          museFilter.value = prev;
+        } else {
+          museFilter.value = '';
+        }
+      }
+
       function renderTable(items) {
         const q = fold(nameSearch.value.trim());
+        const selectedMuse = museFilter.value;
         const filtered = items.filter((row) => {
+          if (selectedMuse) {
+            const rawMuse = normalizeMuse(row.muse);
+            if (selectedMuse === '__empty__') {
+              if (rawMuse) return false;
+            } else if (fold(rawMuse) !== selectedMuse) {
+              return false;
+            }
+          }
           if (!q) return true;
           return (
             fold(row.name).includes(q) ||
@@ -334,7 +400,7 @@
         if (!items.length) {
           tbodyHtml = `<tr class="empty-row"><td colspan="${COLSPAN}">Chưa có kho nào. Gọi PATCH /api/source để thêm.</td></tr>`;
         } else if (!filtered.length) {
-          tbodyHtml = `<tr class="empty-row"><td colspan="${COLSPAN}">Không khớp từ khóa.</td></tr>`;
+          tbodyHtml = `<tr class="empty-row"><td colspan="${COLSPAN}">Không có kho khớp bộ lọc.</td></tr>`;
         } else {
           tbodyHtml = filtered
             .map(
@@ -374,6 +440,7 @@
           }
           itemsCache = Array.isArray(data.items) ? data.items : [];
           syncMeta.textContent = `Dữ liệu cập nhật lúc ${formatSyncedAt(data.updatedAt)} (VN)`;
+          populateMuseFilter(itemsCache);
           renderTable(itemsCache);
         } catch (e) {
           content.innerHTML = renderSourceCard(
@@ -386,6 +453,7 @@
       }
 
       nameSearch.addEventListener('input', () => renderTable(itemsCache));
+      museFilter.addEventListener('change', () => renderTable(itemsCache));
       reloadBtn.addEventListener('click', load);
       load();
     </script>
