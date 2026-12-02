@@ -2,6 +2,13 @@ import { loadScheduleSnapshot } from '../lib/scheduleStore.js';
 import { listManualItems } from '../lib/manualScheduleStore.js';
 import { mergeManualIntoSnapshot } from '../lib/manualScheduleMerge.js';
 
+function stripPendingVideos(snapshot) {
+  return {
+    ...snapshot,
+    pages: (snapshot.pages || []).map(({ pendingVideos, pendingVideoCount, ...rest }) => rest),
+  };
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -23,7 +30,7 @@ export default async function handler(req, res) {
     });
   }
 
-  const base = snapshot || {
+  const base = snapshot ? stripPendingVideos(snapshot) : {
     syncedAt: null,
     timezone: 'Asia/Ho_Chi_Minh',
     windowStart: null,
