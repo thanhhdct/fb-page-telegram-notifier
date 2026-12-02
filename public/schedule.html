@@ -312,6 +312,10 @@
       td.status-err {
         color: var(--err);
       }
+      td.status-mbs {
+        color: var(--accent);
+        font-size: 0.8125rem;
+      }
       .preview {
         max-width: 100%;
         line-height: 1.4;
@@ -448,17 +452,34 @@
           .toLowerCase();
       }
 
-      function pageLabel(p) {
-        const count = p.scheduledCount || 0;
-        const suffix = p.error ? ' — lỗi' : ` (${count} bài)`;
-        return `${p.pageName || p.pageId}${suffix}`;
+      function formatCreatedVN(iso) {
+        if (!iso) return 'MBS';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return 'MBS';
+        return new Intl.DateTimeFormat('vi-VN', {
+          timeZone: 'Asia/Ho_Chi_Minh',
+          day: '2-digit',
+          month: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        }).format(d);
       }
 
-      /** 0 = empty schedule (urgent), 1 = has lastScheduledDay, 2 = error */
+      function pageLabel(p) {
+        const count = p.scheduledCount || 0;
+        const mbs = p.pendingVideoCount || 0;
+        if (p.error) return `${p.pageName || p.pageId} — lỗi`;
+        const mbsPart = mbs ? ` + ${mbs} MBS` : '';
+        return `${p.pageName || p.pageId} (${count} bài${mbsPart})`;
+      }
+
+      /** 0 = truly empty (urgent), 1 = has lastScheduledDay, 2 = only MBS pending videos, 3 = error */
       function pageUrgencyRank(p) {
-        if (p.error) return 2;
-        if (!p.lastScheduledDay || !(p.scheduledCount > 0)) return 0;
-        return 1;
+        if (p.error) return 3;
+        if (p.lastScheduledDay && p.scheduledCount > 0) return 1;
+        if (p.pendingVideoCount > 0) return 2;
+        return 0;
       }
 
       function sortPages(list) {
@@ -477,9 +498,12 @@
       function pageListHint(p) {
         if (p.error) return 'lỗi';
         const count = p.scheduledCount || 0;
+        const mbs = p.pendingVideoCount || 0;
+        const mbsPart = mbs ? ` + ${mbs} MBS` : '';
         if (p.lastScheduledDay) {
-          return `${count} bài · đến ${formatYmd(p.lastScheduledDay)}`;
+          return `${count} bài${mbsPart} · đến ${formatYmd(p.lastScheduledDay)}`;
         }
+        if (mbs) return `${mbs} video MBS (chưa rõ ngày)`;
         return `${count} bài`;
       }
 
@@ -579,15 +603,24 @@
 
         const rows = list
           .map((p) => {
-            const count = p.error ? '—' : String(p.scheduledCount || 0);
+            const mbs = p.pendingVideoCount || 0;
+            const count = p.error
+              ? '—'
+              : mbs
+                ? `${p.scheduledCount || 0} (+${mbs})`
+                : String(p.scheduledCount || 0);
             const day = p.error
               ? '—'
               : p.lastScheduledDay
                 ? formatYmd(p.lastScheduledDay)
-                : 'Hết lịch';
+                : mbs
+                  ? 'Chưa rõ (MBS)'
+                  : 'Hết lịch';
             const status = p.error
               ? `<td class="status-err">${escapeHtml(p.error)}</td>`
-              : '<td></td>';
+              : mbs
+                ? `<td class="status-mbs">+${mbs} video MBS (FB ẩn giờ)</td>`
+                : '<td></td>';
             return (
               `<tr class="overview-row" data-page-id="${escapeHtml(p.pageId)}">` +
               `<td>${escapeHtml(p.pageName || p.pageId)}</td>` +
@@ -617,6 +650,11 @@
             `<span class="chip accent"><strong>${page.scheduledCount || 0}</strong> bài đã lên lịch</span>`
           );
         }
+        if (page.pendingVideoCount > 0) {
+          chips.push(
+            `<span class="chip accent"><strong>+${page.pendingVideoCount}</strong> video MBS (chưa rõ giờ)</span>`
+          );
+        }
         if (page.lastScheduledDay) {
           chips.push(
             `<span class="chip">Đến ngày <strong>${escapeHtml(formatYmd(page.lastScheduledDay))}</strong></span>`
@@ -643,6 +681,25 @@
             rows.push(
               `<tr><td class="time">${escapeHtml(post.time)}</td>` +
                 `<td class="preview"><span class="preview-line" title="${escapeHtml(post.messagePreview || '')}">${escapeHtml(post.messagePreview || '—')}</span></td>` +
+                `<td>${link}</td></tr>`
+            );
+          }
+        }
+
+        const pendingList = (page.pendingVideos || []).filter(
+          (v) => !q || fold(v.messagePreview).includes(q)
+        );
+        if (pendingList.length) {
+          rows.push(
+            `<tr class="day-divider"><td colspan="3">Video chờ đăng trên Meta Business Suite (${pendingList.length} video · FB API không trả giờ lên lịch)</td></tr>`
+          );
+          for (const v of pendingList) {
+            const link = v.permalink
+              ? `<a class="btn-link" href="${escapeHtml(v.permalink)}" target="_blank" rel="noopener">Mở FB</a>`
+              : '';
+            rows.push(
+              `<tr><td class="time" title="Thời điểm tải lên">${escapeHtml(formatCreatedVN(v.createdTime))}</td>` +
+                `<td class="preview"><span class="preview-line" title="${escapeHtml(v.messagePreview || '')}">${escapeHtml(v.messagePreview || '—')}</span></td>` +
                 `<td>${link}</td></tr>`
             );
           }
