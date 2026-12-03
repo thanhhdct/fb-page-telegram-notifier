@@ -586,7 +586,7 @@
         if (!list.length) {
           return (
             `<div class="schedule-card overview-card">` +
-            `<p class="section-title">Tổng quan (sắp hết lịch trước)</p>` +
+            `<p class="section-title">Tổng quan - ${pagesCache.length} page</p>` +
             `<p class="empty" style="margin:0;border:none;box-shadow:none;border-radius:0">Không có page khớp.</p></div>`
           );
         }
@@ -617,7 +617,7 @@
 
         return (
           `<div class="schedule-card overview-card">` +
-          `<p class="section-title">Tổng quan (sắp hết lịch trước) · bấm hàng để xem chi tiết</p>` +
+          `<p class="section-title">Tổng quan - ${pagesCache.length} page</p>` +
           `<table><thead><tr><th>Page</th><th>Số bài</th><th>Hết lịch</th><th>Trạng thái</th></tr></thead>` +
           `<tbody>${rows}</tbody></table></div>`
         );
