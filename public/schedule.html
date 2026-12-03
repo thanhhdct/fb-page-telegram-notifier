@@ -751,6 +751,7 @@
           const parts = [];
           if (data.renamed) parts.push(`${data.renamed} page đổi tên`);
           if (data.removed) parts.push(`${data.removed} page đã bỏ`);
+          if (data.lastPostFixed) parts.push(`${data.lastPostFixed} page đã cập nhật ngày đăng gần nhất`);
           if (data.addedPending) {
             parts.push(`${data.addedPending} page mới (cần đồng bộ lịch đầy đủ)`);
           }
