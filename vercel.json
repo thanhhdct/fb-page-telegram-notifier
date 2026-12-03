@@ -7,6 +7,7 @@
     { "source": "/source", "destination": "/source.html" },
     { "source": "/api/schedule", "destination": "/api/schedule.js" },
     { "source": "/api/schedule/sync", "destination": "/api/schedule/sync.js" },
+    { "source": "/api/schedule/refresh-pages", "destination": "/api/schedule/refresh-pages.js" },
     { "source": "/api/schedule/manual", "destination": "/api/schedule/manual/index.js" },
     { "source": "/api/schedule/manual/remove", "destination": "/api/schedule/manual/remove.js" },
     { "source": "/api/source", "destination": "/api/source.js" }
