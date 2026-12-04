@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url';
 import express from 'express';
 import { FB_VERIFY_TOKEN } from '../lib/config.js';
 import { scanViewMilestones } from '../lib/viewMilestones.js';
+import { sendDailyViewReport } from '../lib/dailyViewReport.js';
 import { handlePageMessagingWebhook } from '../lib/pageMessages.js';
 import { sendTelegram } from '../lib/telegram.js';
 import { getPages } from '../lib/facebook.js';
@@ -51,9 +52,12 @@ app.post('/telegram', async (req, res) => {
   const cmd = msg.text.trim();
   if (cmd === '/check' || cmd.startsWith('/check@')) {
     await scanViewMilestones(msg.chat.id, true);
+  } else if (cmd === '/report' || cmd.startsWith('/report@')) {
+    await sendDailyViewReport(msg.chat.id, true);
   } else if (cmd === '/start' || cmd.startsWith('/start@')) {
     await sendTelegram(
-      `FB Page Notifier.\nMốc view: ${formatMilestoneRanges(VIEW_MILESTONES)}\nLệnh: /check`,
+      `FB Page Notifier.\nMốc view: ${formatMilestoneRanges(VIEW_MILESTONES)}\n` +
+        'Lệnh: /check — quét mốc view.\nLệnh: /report — tổng hợp view hôm nay.',
       msg.chat.id
     );
   }
