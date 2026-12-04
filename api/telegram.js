@@ -5,7 +5,7 @@ import { sendTelegram } from '../lib/telegram.js';
 import { VIEW_MILESTONES } from '../lib/config.js';
 import { formatMilestoneRanges } from '../lib/format.js';
 export const config = {
-  maxDuration: 60,
+  maxDuration: 300,
 };
 
 export default async function handler(req, res) {
