@@ -259,9 +259,11 @@
       <p class="empty">Đang tải…</p>
     </main>
     <footer>
-      Cập nhật qua API (PATCH, upsert theo <strong>name</strong>). Trường JSON theo thứ tự cột:
+      Cập nhật qua API (PATCH, upsert theo <strong>name</strong>). Gửi <strong>editedCount</strong> +
+      <strong>uneditedCount</strong> — API trả <strong>totalCount</strong> (= tổng hai cột). Cột bảng:
       <strong>name</strong> · <strong>editedCount</strong> · <strong>uneditedCount</strong> ·
-      <strong>originChannel</strong> · <strong>channel</strong> · <strong>muse</strong>
+      <strong>totalCount</strong> · <strong>originChannel</strong> · <strong>channel</strong> ·
+      <strong>muse</strong>
       <code id="curl-hint">curl -X PATCH "%ORIGIN%/api/source" -H "Content-Type: application/json" -d "{\"name\":\"TenKho\",\"editedCount\":0,\"uneditedCount\":0,\"originChannel\":\"Kenh goc\",\"channel\":\"Kenh dang\",\"muse\":\"Ten muse\"}"</code>
     </footer>
     <script>
@@ -277,6 +279,7 @@
         { label: 'Tên kho video', thClass: '' },
         { label: 'Đã edit', thClass: 'num' },
         { label: 'Chưa edit', thClass: 'num' },
+        { label: 'Tổng', thClass: 'num' },
         { label: 'Kênh gốc', thClass: '' },
         { label: 'Kênh đăng', thClass: '' },
         { label: 'Muse', thClass: '' },
@@ -335,6 +338,13 @@
 
       function normalizeMuse(val) {
         return String(val || '').trim();
+      }
+
+      function rowTotal(row) {
+        if (row.totalCount != null && Number.isFinite(Number(row.totalCount))) {
+          return Number(row.totalCount);
+        }
+        return (Number(row.editedCount) || 0) + (Number(row.uneditedCount) || 0);
       }
 
       function populateMuseFilter(items) {
@@ -401,11 +411,13 @@
 
         const editedSum = filtered.reduce((a, r) => a + (Number(r.editedCount) || 0), 0);
         const uneditedSum = filtered.reduce((a, r) => a + (Number(r.uneditedCount) || 0), 0);
+        const totalSum = filtered.reduce((a, r) => a + rowTotal(r), 0);
 
         const chips = [
           `<span class="chip"><strong>${filtered.length}</strong> kho</span>`,
           `<span class="chip">Đã edit: <strong>${editedSum}</strong></span>`,
           `<span class="chip">Chưa edit: <strong>${uneditedSum}</strong></span>`,
+          `<span class="chip">Tổng: <strong>${totalSum}</strong></span>`,
         ];
 
         let tbodyHtml;
@@ -421,6 +433,7 @@
                 <td>${escapeHtml(row.name)}</td>
                 <td class="num">${escapeHtml(row.editedCount ?? 0)}</td>
                 <td class="num">${escapeHtml(row.uneditedCount ?? 0)}</td>
+                <td class="num">${escapeHtml(rowTotal(row))}</td>
                 <td class="channel">${escapeHtml(row.originChannel || '—')}</td>
                 <td class="channel">${escapeHtml(row.channel || '—')}</td>
                 <td class="channel">${escapeHtml(row.muse || '—')}</td>
