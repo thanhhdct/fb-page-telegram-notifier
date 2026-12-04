@@ -347,6 +347,19 @@
         return (Number(row.editedCount) || 0) + (Number(row.uneditedCount) || 0);
       }
 
+      function warehouseUpdatedMs(row) {
+        const t = Date.parse(row.updatedAt || '');
+        return Number.isFinite(t) ? t : 0;
+      }
+
+      function sortWarehousesNewestFirst(rows) {
+        return [...rows].sort((a, b) => {
+          const byTime = warehouseUpdatedMs(b) - warehouseUpdatedMs(a);
+          if (byTime !== 0) return byTime;
+          return String(a.name || '').localeCompare(String(b.name || ''), 'vi');
+        });
+      }
+
       function populateMuseFilter(items) {
         const prev = museFilter.value;
         const counts = new Map();
@@ -426,7 +439,7 @@
         } else if (!filtered.length) {
           tbodyHtml = `<tr class="empty-row"><td colspan="${COLSPAN}">Không có kho khớp bộ lọc.</td></tr>`;
         } else {
-          tbodyHtml = filtered
+          tbodyHtml = sortWarehousesNewestFirst(filtered)
             .map(
               (row) =>
                 `<tr>
