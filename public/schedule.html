@@ -16,6 +16,8 @@
         --muted: #8b9cb3;
         --accent: #4a9eff;
         --err: #f87171;
+        --ok: #4ade80;
+        --warn: #fbbf24;
       }
       @media (prefers-color-scheme: light) {
         :root {
@@ -27,6 +29,8 @@
           --muted: #5c6b80;
           --accent: #1877f2;
           --err: #dc2626;
+          --ok: #15803d;
+          --warn: #b45309;
         }
       }
       * {
@@ -84,16 +88,17 @@
         max-width: 960px;
         margin: 0.75rem auto 0;
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 0.65rem 0.75rem;
         align-items: end;
       }
-      @media (max-width: 560px) {
+      @media (max-width: 720px) {
         .toolbar {
           grid-template-columns: 1fr;
         }
       }
-      .filter-field--muse {
+      .filter-field--muse,
+      .filter-field--status {
         min-width: 0;
       }
       .filter-field {
@@ -339,6 +344,32 @@
         border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
         background: color-mix(in srgb, var(--accent) 10%, transparent);
       }
+      .badge-page-status {
+        display: inline-block;
+        padding: 0.1rem 0.45rem;
+        border-radius: 4px;
+        font-size: 0.6875rem;
+        font-weight: 650;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        border: 1px solid var(--border);
+        color: var(--muted);
+      }
+      .badge-page-status--win {
+        color: var(--ok);
+        border-color: color-mix(in srgb, var(--ok) 45%, var(--border));
+        background: color-mix(in srgb, var(--ok) 12%, transparent);
+      }
+      .badge-page-status--test {
+        color: var(--accent);
+        border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+        background: color-mix(in srgb, var(--accent) 10%, transparent);
+      }
+      .badge-page-status--warning {
+        color: var(--warn);
+        border-color: color-mix(in srgb, var(--warn) 45%, var(--border));
+        background: color-mix(in srgb, var(--warn) 12%, transparent);
+      }
       a.btn-link {
         display: inline-block;
         font-size: 0.75rem;
@@ -389,6 +420,12 @@
             <option value="">Tất cả</option>
           </select>
         </div>
+        <div class="filter-field filter-field--status" id="statusFilterField" hidden>
+          <label for="statusFilter">Trạng thái</label>
+          <select id="statusFilter">
+            <option value="">Tất cả</option>
+          </select>
+        </div>
         <div class="filter-field" id="postSearchField" hidden>
           <label for="postSearch">Nội dung</label>
           <input type="search" id="postSearch" placeholder="Lọc bài theo nội dung…" />
@@ -410,7 +447,11 @@
       const postSearchField = document.getElementById('postSearchField');
       const museFilter = document.getElementById('museFilter');
       const museFilterField = document.getElementById('museFilterField');
+      const statusFilter = document.getElementById('statusFilter');
+      const statusFilterField = document.getElementById('statusFilterField');
       const toolbar = document.getElementById('toolbar');
+
+      const PAGE_STATUS_VALUES = ['win', 'test', 'warning'];
 
       let pagesCache = [];
       let selectedPageId = '';
@@ -475,6 +516,46 @@
 
       function normalizeMuse(val) {
         return String(val || '').trim();
+      }
+
+      function normalizePageStatus(val) {
+        const s = String(val || '').trim().toLowerCase();
+        return PAGE_STATUS_VALUES.includes(s) ? s : '';
+      }
+
+      function pageStatusBadge(status) {
+        const s = normalizePageStatus(status);
+        if (!s) return '—';
+        return `<span class="badge-page-status badge-page-status--${escapeHtml(s)}">${escapeHtml(s)}</span>`;
+      }
+
+      function populateStatusFilter(pages) {
+        const prev = statusFilter.value;
+        const counts = new Map();
+        for (const row of pages) {
+          const s = normalizePageStatus(row.pageStatus);
+          if (!s) continue;
+          counts.set(s, (counts.get(s) || 0) + 1);
+        }
+        let emptyCount = 0;
+        for (const row of pages) {
+          if (!normalizePageStatus(row.pageStatus)) emptyCount += 1;
+        }
+        const options = [`<option value="">Tất cả (${pages.length})</option>`];
+        for (const s of PAGE_STATUS_VALUES) {
+          const count = counts.get(s) || 0;
+          if (!count) continue;
+          options.push(`<option value="${s}">${escapeHtml(s)} (${count})</option>`);
+        }
+        if (emptyCount > 0) {
+          options.push(`<option value="__empty__">Chưa gán (${emptyCount})</option>`);
+        }
+        statusFilter.innerHTML = options.join('');
+        if (prev && [...statusFilter.options].some((o) => o.value === prev)) {
+          statusFilter.value = prev;
+        } else {
+          statusFilter.value = '';
+        }
       }
 
       function populateMuseFilter(pages) {
@@ -596,6 +677,7 @@
         toolbar.hidden = !pagesCache.length;
         postSearchField.hidden = viewMode !== 'detail';
         museFilterField.hidden = viewMode !== 'overview';
+        statusFilterField.hidden = viewMode !== 'overview';
         if (viewMode === 'overview') {
           pageSearch.value = '';
           pageSearch.placeholder = 'Lọc page theo tên…';
@@ -634,12 +716,21 @@
       function renderOverview() {
         const q = fold(pageSearch.value.trim());
         const selectedMuse = museFilter.value;
+        const selectedStatus = statusFilter.value;
         const list = pagesCache.filter((p) => {
           if (selectedMuse) {
             const rawMuse = normalizeMuse(p.muse);
             if (selectedMuse === '__empty__') {
               if (rawMuse) return false;
             } else if (fold(rawMuse) !== selectedMuse) {
+              return false;
+            }
+          }
+          if (selectedStatus) {
+            const rawStatus = normalizePageStatus(p.pageStatus);
+            if (selectedStatus === '__empty__') {
+              if (rawStatus) return false;
+            } else if (rawStatus !== selectedStatus) {
               return false;
             }
           }
@@ -671,12 +762,16 @@
             const museCell = p.error
               ? `<td class="status-err" title="${escapeHtml(p.error)}">${escapeHtml(p.error)}</td>`
               : `<td>${escapeHtml(normalizeMuse(p.muse) || '—')}</td>`;
+            const statusCell = p.error
+              ? '<td>—</td>'
+              : `<td>${pageStatusBadge(p.pageStatus)}</td>`;
             return (
               `<tr class="overview-row" data-page-id="${escapeHtml(p.pageId)}">` +
               `<td>${escapeHtml(p.pageName || p.pageId)}</td>` +
               `<td class="num">${escapeHtml(count)}</td>` +
               `<td class="day">${escapeHtml(day)}</td>` +
               museCell +
+              statusCell +
               `</tr>`
             );
           })
@@ -685,7 +780,7 @@
         return (
           `<div class="schedule-card overview-card">` +
           `<p class="section-title">Tổng quan - ${pagesCache.length} page</p>` +
-          `<table><thead><tr><th>Page</th><th>Số bài</th><th>Hết lịch</th><th>Muse</th></tr></thead>` +
+          `<table><thead><tr><th>Page</th><th>Số bài</th><th>Hết lịch</th><th>Muse</th><th>Trạng thái</th></tr></thead>` +
           `<tbody>${rows}</tbody></table></div>`
         );
       }
@@ -711,6 +806,14 @@
               ? `<span class="chip">Hết lịch · đăng gần nhất <strong>${escapeHtml(formatYmd(page.lastPostDay))}</strong></span>`
               : '<span class="chip err">Chưa từng đăng gì</span>'
           );
+        }
+        const detailStatus = normalizePageStatus(page.pageStatus);
+        if (detailStatus) {
+          chips.push(`<span class="chip">Trạng thái: ${pageStatusBadge(detailStatus)}</span>`);
+        }
+        const detailMuse = normalizeMuse(page.muse);
+        if (detailMuse) {
+          chips.push(`<span class="chip">Muse: <strong>${escapeHtml(detailMuse)}</strong></span>`);
         }
         if (page.slots && page.slots.length) {
           chips.push(
@@ -793,6 +896,7 @@
           `Đồng bộ lúc ${formatSyncedAt(data.syncedAt)} · ${formatYmd(data.windowStart)} → ${formatYmd(data.windowEnd)} (VN)`;
         pagesCache = sortPages(data.pages || []);
         populateMuseFilter(pagesCache);
+        populateStatusFilter(pagesCache);
         if (!pagesCache.length) {
           toolbar.hidden = true;
           content.innerHTML = '<p class="empty">Không có page nào.</p>';
@@ -904,6 +1008,9 @@
         if (viewMode === 'detail') renderView();
       });
       museFilter.addEventListener('change', () => {
+        if (viewMode === 'overview') renderView();
+      });
+      statusFilter.addEventListener('change', () => {
         if (viewMode === 'overview') renderView();
       });
       reloadBtn.addEventListener('click', reload);

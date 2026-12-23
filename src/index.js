@@ -126,7 +126,10 @@ app.get('/api/schedule/pages', async (_req, res) => {
 async function handlePageMuseWrite(req, res) {
   const body = req.body;
   if (!body || typeof body !== 'object') {
-    return res.status(400).json({ ok: false, error: 'Body phải là JSON (pageId bắt buộc).' });
+    return res.status(400).json({
+      ok: false,
+      error: 'Body phải là JSON (pageId bắt buộc; tùy chọn muse, pageStatus: win|test|warning).',
+    });
   }
   const result = await upsertPageMuseItem(body);
   if (!result.ok) {
