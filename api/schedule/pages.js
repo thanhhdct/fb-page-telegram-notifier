@@ -45,7 +45,7 @@ export default async function handler(req, res) {
     if (!body) {
       return res.status(400).json({
         ok: false,
-        error: 'Body phải là JSON (pageId bắt buộc; tùy chọn muse, pageStatus: win|test|warning|fail).',
+        error: 'Body phải là JSON (pageId bắt buộc; tùy chọn muse, source, pageStatus: win|test|warning|fail).',
       });
     }
     const result = await upsertPageMuseItem(body);

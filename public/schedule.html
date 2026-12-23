@@ -88,16 +88,22 @@
         max-width: 960px;
         margin: 0.75rem auto 0;
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 0.65rem 0.75rem;
         align-items: end;
       }
-      @media (max-width: 720px) {
+      @media (max-width: 960px) {
+        .toolbar {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 520px) {
         .toolbar {
           grid-template-columns: 1fr;
         }
       }
       .filter-field--muse,
+      .filter-field--source,
       .filter-field--status {
         min-width: 0;
       }
@@ -431,6 +437,12 @@
             <option value="">Tất cả</option>
           </select>
         </div>
+        <div class="filter-field filter-field--source" id="sourceFilterField" hidden>
+          <label for="sourceFilter">Source</label>
+          <select id="sourceFilter">
+            <option value="">Tất cả</option>
+          </select>
+        </div>
         <div class="filter-field" id="postSearchField" hidden>
           <label for="postSearch">Nội dung</label>
           <input type="search" id="postSearch" placeholder="Lọc bài theo nội dung…" />
@@ -454,6 +466,8 @@
       const museFilterField = document.getElementById('museFilterField');
       const statusFilter = document.getElementById('statusFilter');
       const statusFilterField = document.getElementById('statusFilterField');
+      const sourceFilter = document.getElementById('sourceFilter');
+      const sourceFilterField = document.getElementById('sourceFilterField');
       const toolbar = document.getElementById('toolbar');
 
       const PAGE_STATUS_VALUES = ['win', 'test', 'warning', 'fail'];
@@ -520,6 +534,10 @@
       }
 
       function normalizeMuse(val) {
+        return String(val || '').trim();
+      }
+
+      function normalizeSource(val) {
         return String(val || '').trim();
       }
 
@@ -604,6 +622,47 @@
         }
       }
 
+      function populateSourceFilter(pages) {
+        const prev = sourceFilter.value;
+        const counts = new Map();
+        const labels = new Map();
+        let emptyCount = 0;
+
+        for (const row of pages) {
+          const raw = normalizeSource(row.source);
+          if (!raw) {
+            emptyCount += 1;
+            continue;
+          }
+          const key = fold(raw);
+          if (!labels.has(key)) labels.set(key, raw);
+          counts.set(key, (counts.get(key) || 0) + 1);
+        }
+
+        const keys = [...labels.keys()].sort((a, b) =>
+          labels.get(a).localeCompare(labels.get(b), 'vi', { numeric: true })
+        );
+
+        const options = [`<option value="">Tất cả (${pages.length})</option>`];
+        for (const key of keys) {
+          const label = labels.get(key);
+          const count = counts.get(key) || 0;
+          options.push(
+            `<option value="${escapeHtml(key)}">${escapeHtml(label)} (${count})</option>`
+          );
+        }
+        if (emptyCount > 0) {
+          options.push(`<option value="__empty__">Chưa có Source (${emptyCount})</option>`);
+        }
+
+        sourceFilter.innerHTML = options.join('');
+        if (prev && [...sourceFilter.options].some((o) => o.value === prev)) {
+          sourceFilter.value = prev;
+        } else {
+          sourceFilter.value = '';
+        }
+      }
+
       function pageLabel(p) {
         const count = p.scheduledCount || 0;
         if (p.error) return `${p.pageName || p.pageId} — lỗi`;
@@ -683,6 +742,7 @@
         postSearchField.hidden = viewMode !== 'detail';
         museFilterField.hidden = viewMode !== 'overview';
         statusFilterField.hidden = viewMode !== 'overview';
+        sourceFilterField.hidden = viewMode !== 'overview';
         if (viewMode === 'overview') {
           pageSearch.value = '';
           pageSearch.placeholder = 'Lọc page theo tên…';
@@ -722,6 +782,7 @@
         const q = fold(pageSearch.value.trim());
         const selectedMuse = museFilter.value;
         const selectedStatus = statusFilter.value;
+        const selectedSource = sourceFilter.value;
         const list = pagesCache.filter((p) => {
           if (selectedMuse) {
             const rawMuse = normalizeMuse(p.muse);
@@ -739,11 +800,20 @@
               return false;
             }
           }
+          if (selectedSource) {
+            const rawSource = normalizeSource(p.source);
+            if (selectedSource === '__empty__') {
+              if (rawSource) return false;
+            } else if (fold(rawSource) !== selectedSource) {
+              return false;
+            }
+          }
           if (!q) return true;
           const name = fold(p.pageName);
           const id = fold(p.pageId);
           const muse = fold(p.muse);
-          return name.includes(q) || id.includes(q) || muse.includes(q);
+          const source = fold(p.source);
+          return name.includes(q) || id.includes(q) || muse.includes(q) || source.includes(q);
         });
 
         if (!list.length) {
@@ -767,6 +837,9 @@
             const museCell = p.error
               ? `<td class="status-err" title="${escapeHtml(p.error)}">${escapeHtml(p.error)}</td>`
               : `<td>${escapeHtml(normalizeMuse(p.muse) || '—')}</td>`;
+            const sourceCell = p.error
+              ? '<td>—</td>'
+              : `<td>${escapeHtml(normalizeSource(p.source) || '—')}</td>`;
             const statusCell = p.error
               ? '<td>—</td>'
               : `<td>${pageStatusBadge(p.pageStatus)}</td>`;
@@ -776,6 +849,7 @@
               `<td class="num">${escapeHtml(count)}</td>` +
               `<td class="day">${escapeHtml(day)}</td>` +
               museCell +
+              sourceCell +
               statusCell +
               `</tr>`
             );
@@ -785,7 +859,7 @@
         return (
           `<div class="schedule-card overview-card">` +
           `<p class="section-title">Tổng quan - ${pagesCache.length} page</p>` +
-          `<table><thead><tr><th>Page</th><th>Số bài</th><th>Hết lịch</th><th>Muse</th><th>Trạng thái</th></tr></thead>` +
+          `<table><thead><tr><th>Page</th><th>Số bài</th><th>Hết lịch</th><th>Muse</th><th>Source</th><th>Trạng thái</th></tr></thead>` +
           `<tbody>${rows}</tbody></table></div>`
         );
       }
@@ -819,6 +893,10 @@
         const detailMuse = normalizeMuse(page.muse);
         if (detailMuse) {
           chips.push(`<span class="chip">Muse: <strong>${escapeHtml(detailMuse)}</strong></span>`);
+        }
+        const detailSource = normalizeSource(page.source);
+        if (detailSource) {
+          chips.push(`<span class="chip">Source: <strong>${escapeHtml(detailSource)}</strong></span>`);
         }
         if (page.slots && page.slots.length) {
           chips.push(
@@ -902,6 +980,7 @@
         pagesCache = sortPages(data.pages || []);
         populateMuseFilter(pagesCache);
         populateStatusFilter(pagesCache);
+        populateSourceFilter(pagesCache);
         if (!pagesCache.length) {
           toolbar.hidden = true;
           content.innerHTML = '<p class="empty">Không có page nào.</p>';
@@ -1016,6 +1095,9 @@
         if (viewMode === 'overview') renderView();
       });
       statusFilter.addEventListener('change', () => {
+        if (viewMode === 'overview') renderView();
+      });
+      sourceFilter.addEventListener('change', () => {
         if (viewMode === 'overview') renderView();
       });
       reloadBtn.addEventListener('click', reload);
