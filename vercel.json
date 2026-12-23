@@ -10,6 +10,7 @@
     { "source": "/api/schedule/refresh-pages", "destination": "/api/schedule/refresh-pages.js" },
     { "source": "/api/schedule/manual", "destination": "/api/schedule/manual/index.js" },
     { "source": "/api/schedule/manual/remove", "destination": "/api/schedule/manual/remove.js" },
+    { "source": "/api/schedule/pages", "destination": "/api/schedule/pages.js" },
     { "source": "/api/source", "destination": "/api/source.js" }
   ]
 }

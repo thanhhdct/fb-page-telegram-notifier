@@ -12,6 +12,15 @@ import { VIEW_MILESTONES } from '../lib/config.js';
 import { formatMilestoneRanges } from '../lib/format.js';
 import { syncScheduleSnapshot } from '../lib/scheduleSync.js';
 import { loadScheduleSnapshot } from '../lib/scheduleStore.js';
+import { listManualItems } from '../lib/manualScheduleStore.js';
+import { mergeManualIntoSnapshot } from '../lib/manualScheduleMerge.js';
+import {
+  attachMuseToPages,
+  clearPageMuseSnapshot,
+  loadPageMuseSnapshot,
+  upsertPageMuseItem,
+  deletePageMuseItem,
+} from '../lib/pageMuseStore.js';
 import {
   clearVideoWarehouseSnapshot,
   loadVideoWarehouseSnapshot,
@@ -77,14 +86,71 @@ app.get('/source', (_req, res) => {
 
 app.get('/api/schedule', async (_req, res) => {
   const snapshot = await loadScheduleSnapshot();
-  if (!snapshot) {
+  let manualItems = [];
+  try {
+    manualItems = await listManualItems();
+  } catch (err) {
+    console.warn('[Schedule] manual_schedule unavailable:', err.message);
+  }
+  if (!snapshot && !manualItems.length) {
     return res.status(404).json({
       ok: false,
       error: 'Chưa có dữ liệu lịch. Chưa có bài nào được ghi vào lịch.',
     });
   }
-  res.json({ ok: true, ...snapshot });
+  const base = snapshot || {
+    syncedAt: null,
+    timezone: 'Asia/Ho_Chi_Minh',
+    windowStart: null,
+    windowEnd: null,
+    pageCount: 0,
+    pages: [],
+  };
+  let merged = mergeManualIntoSnapshot(base, manualItems);
+  try {
+    const museSnapshot = await loadPageMuseSnapshot();
+    merged = { ...merged, pages: attachMuseToPages(merged.pages, museSnapshot) };
+  } catch (err) {
+    console.warn('[Schedule] page_muse unavailable:', err.message);
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ ok: true, ...merged });
 });
+
+app.get('/api/schedule/pages', async (_req, res) => {
+  const snap = await loadPageMuseSnapshot();
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ ok: true, ...snap });
+});
+
+async function handlePageMuseWrite(req, res) {
+  const body = req.body;
+  if (!body || typeof body !== 'object') {
+    return res.status(400).json({ ok: false, error: 'Body phải là JSON (pageId bắt buộc).' });
+  }
+  const result = await upsertPageMuseItem(body);
+  if (!result.ok) {
+    return res.status(result.status || 400).json({ ok: false, error: result.error });
+  }
+  res.json({ ok: true, item: result.item, updatedAt: result.snapshot.updatedAt });
+}
+
+app.delete('/api/schedule/pages', async (req, res) => {
+  const pageId = req.query?.pageId ?? req.body?.pageId;
+  res.setHeader('Cache-Control', 'no-store');
+  if (pageId !== undefined && pageId !== null) {
+    const result = await deletePageMuseItem(pageId);
+    if (!result.ok) {
+      return res.status(result.status || 400).json({ ok: false, error: result.error });
+    }
+    return res.json({ ok: true, deleted: true, ...result.snapshot });
+  }
+  const snapshot = await clearPageMuseSnapshot();
+  res.json({ ok: true, cleared: true, ...snapshot });
+});
+
+app.patch('/api/schedule/pages', handlePageMuseWrite);
+app.post('/api/schedule/pages', handlePageMuseWrite);
 
 app.get('/api/source', async (_req, res) => {
   const snapshot = await loadVideoWarehouseSnapshot();

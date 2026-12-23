@@ -1,4 +1,4 @@
-# FB Page → Telegram Notifier
+﻿# FB Page → Telegram Notifier
 
 Gửi Telegram khi **có tin nhắn mới** trên Page hoặc khi bài viết chạm mốc **100 / 200 / 500 / 1K / 5K / 10K, rồi 20K–200K (bước 10K)** (`post_media_view`).
 
@@ -15,7 +15,8 @@ Hỗ trợ **deploy Vercel** (serverless + Cron) hoặc chạy local bằng Expr
 
 | Biến | Mô tả |
 |------|--------|
-| `FB_LONG_USER_TOKEN` | User access token dài hạn |
+| `FB_LONG_USER_TOKEN` | User access token dài hạn — cần `pages_show_list` và **`business_management`** (page gắn MBS) |
+| `FB_BUSINESS_IDS` | (Tuỳ chọn) ID Business Manager, phân cách `,` — khi `/me/businesses` không đủ |
 | `FB_APP_ID` | App ID (Meta → Settings → Basic) |
 | `FB_APP_SECRET` | App Secret — bắt buộc để tự đăng ký webhook qua `/api/setup-webhooks` |
 | `FB_VERIFY_TOKEN` | Token verify webhook Meta |

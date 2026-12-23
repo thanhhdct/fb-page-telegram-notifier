@@ -1,6 +1,7 @@
 import { loadScheduleSnapshot } from '../lib/scheduleStore.js';
 import { listManualItems } from '../lib/manualScheduleStore.js';
 import { mergeManualIntoSnapshot } from '../lib/manualScheduleMerge.js';
+import { attachMuseToPages, loadPageMuseSnapshot } from '../lib/pageMuseStore.js';
 
 function stripPendingVideos(snapshot) {
   return {
@@ -39,6 +40,17 @@ export default async function handler(req, res) {
     pages: [],
   };
 
+  let merged = mergeManualIntoSnapshot(base, manualItems);
+  try {
+    const museSnapshot = await loadPageMuseSnapshot();
+    merged = {
+      ...merged,
+      pages: attachMuseToPages(merged.pages, museSnapshot),
+    };
+  } catch (err) {
+    console.warn('[Schedule] page_muse unavailable:', err.message);
+  }
+
   res.setHeader('Cache-Control', 'no-store');
-  return res.status(200).json({ ok: true, ...mergeManualIntoSnapshot(base, manualItems) });
+  return res.status(200).json({ ok: true, ...merged });
 }

@@ -3,6 +3,7 @@ node_modules/
 state.json
 schedule-snapshot.json
 video-warehouses.json
+page-muse.json
 .vercel-upload/
 .DS_Store
 *.log

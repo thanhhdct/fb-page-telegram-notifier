@@ -93,6 +93,9 @@
           grid-template-columns: 1fr;
         }
       }
+      .filter-field--muse {
+        min-width: 0;
+      }
       .filter-field {
         display: flex;
         flex-direction: column;
@@ -104,7 +107,8 @@
         color: var(--muted);
         font-weight: 500;
       }
-      .filter-field input[type='search'] {
+      .filter-field input[type='search'],
+      .filter-field select {
         width: 100%;
         padding: 0.5rem 0.75rem;
         font-size: 0.9375rem;
@@ -379,6 +383,12 @@
           />
           <ul class="page-combo-list" id="pageList" role="listbox" hidden></ul>
         </div>
+        <div class="filter-field filter-field--muse" id="museFilterField" hidden>
+          <label for="museFilter">Muse</label>
+          <select id="museFilter">
+            <option value="">Tất cả</option>
+          </select>
+        </div>
         <div class="filter-field" id="postSearchField" hidden>
           <label for="postSearch">Nội dung</label>
           <input type="search" id="postSearch" placeholder="Lọc bài theo nội dung…" />
@@ -398,6 +408,8 @@
       const pageCombo = document.getElementById('pageCombo');
       const postSearch = document.getElementById('postSearch');
       const postSearchField = document.getElementById('postSearchField');
+      const museFilter = document.getElementById('museFilter');
+      const museFilterField = document.getElementById('museFilterField');
       const toolbar = document.getElementById('toolbar');
 
       let pagesCache = [];
@@ -459,6 +471,51 @@
           .normalize('NFD')
           .replace(/\p{M}/gu, '')
           .toLowerCase();
+      }
+
+      function normalizeMuse(val) {
+        return String(val || '').trim();
+      }
+
+      function populateMuseFilter(pages) {
+        const prev = museFilter.value;
+        const counts = new Map();
+        const labels = new Map();
+        let emptyCount = 0;
+
+        for (const row of pages) {
+          const raw = normalizeMuse(row.muse);
+          if (!raw) {
+            emptyCount += 1;
+            continue;
+          }
+          const key = fold(raw);
+          if (!labels.has(key)) labels.set(key, raw);
+          counts.set(key, (counts.get(key) || 0) + 1);
+        }
+
+        const keys = [...labels.keys()].sort((a, b) =>
+          labels.get(a).localeCompare(labels.get(b), 'vi', { numeric: true })
+        );
+
+        const options = [`<option value="">Tất cả (${pages.length})</option>`];
+        for (const key of keys) {
+          const label = labels.get(key);
+          const count = counts.get(key) || 0;
+          options.push(
+            `<option value="${escapeHtml(key)}">${escapeHtml(label)} (${count})</option>`
+          );
+        }
+        if (emptyCount > 0) {
+          options.push(`<option value="__empty__">Chưa có Muse (${emptyCount})</option>`);
+        }
+
+        museFilter.innerHTML = options.join('');
+        if (prev && [...museFilter.options].some((o) => o.value === prev)) {
+          museFilter.value = prev;
+        } else {
+          museFilter.value = '';
+        }
       }
 
       function pageLabel(p) {
@@ -538,6 +595,7 @@
       function syncToolbarForView() {
         toolbar.hidden = !pagesCache.length;
         postSearchField.hidden = viewMode !== 'detail';
+        museFilterField.hidden = viewMode !== 'overview';
         if (viewMode === 'overview') {
           pageSearch.value = '';
           pageSearch.placeholder = 'Lọc page theo tên…';
@@ -575,13 +633,22 @@
 
       function renderOverview() {
         const q = fold(pageSearch.value.trim());
-        const list = q
-          ? pagesCache.filter((p) => {
-              const name = fold(p.pageName);
-              const id = fold(p.pageId);
-              return name.includes(q) || id.includes(q);
-            })
-          : pagesCache;
+        const selectedMuse = museFilter.value;
+        const list = pagesCache.filter((p) => {
+          if (selectedMuse) {
+            const rawMuse = normalizeMuse(p.muse);
+            if (selectedMuse === '__empty__') {
+              if (rawMuse) return false;
+            } else if (fold(rawMuse) !== selectedMuse) {
+              return false;
+            }
+          }
+          if (!q) return true;
+          const name = fold(p.pageName);
+          const id = fold(p.pageId);
+          const muse = fold(p.muse);
+          return name.includes(q) || id.includes(q) || muse.includes(q);
+        });
 
         if (!list.length) {
           return (
@@ -601,15 +668,15 @@
                 : p.lastPostDay
                   ? `Hết lịch · đăng gần nhất ${formatYmd(p.lastPostDay)}`
                   : 'Chưa từng đăng';
-            const status = p.error
-              ? `<td class="status-err">${escapeHtml(p.error)}</td>`
-              : '<td></td>';
+            const museCell = p.error
+              ? `<td class="status-err" title="${escapeHtml(p.error)}">${escapeHtml(p.error)}</td>`
+              : `<td>${escapeHtml(normalizeMuse(p.muse) || '—')}</td>`;
             return (
               `<tr class="overview-row" data-page-id="${escapeHtml(p.pageId)}">` +
               `<td>${escapeHtml(p.pageName || p.pageId)}</td>` +
               `<td class="num">${escapeHtml(count)}</td>` +
               `<td class="day">${escapeHtml(day)}</td>` +
-              status +
+              museCell +
               `</tr>`
             );
           })
@@ -618,7 +685,7 @@
         return (
           `<div class="schedule-card overview-card">` +
           `<p class="section-title">Tổng quan - ${pagesCache.length} page</p>` +
-          `<table><thead><tr><th>Page</th><th>Số bài</th><th>Hết lịch</th><th>Trạng thái</th></tr></thead>` +
+          `<table><thead><tr><th>Page</th><th>Số bài</th><th>Hết lịch</th><th>Muse</th></tr></thead>` +
           `<tbody>${rows}</tbody></table></div>`
         );
       }
@@ -725,6 +792,7 @@
         syncMeta.textContent =
           `Đồng bộ lúc ${formatSyncedAt(data.syncedAt)} · ${formatYmd(data.windowStart)} → ${formatYmd(data.windowEnd)} (VN)`;
         pagesCache = sortPages(data.pages || []);
+        populateMuseFilter(pagesCache);
         if (!pagesCache.length) {
           toolbar.hidden = true;
           content.innerHTML = '<p class="empty">Không có page nào.</p>';
@@ -834,6 +902,9 @@
       });
       postSearch.addEventListener('input', () => {
         if (viewMode === 'detail') renderView();
+      });
+      museFilter.addEventListener('change', () => {
+        if (viewMode === 'overview') renderView();
       });
       reloadBtn.addEventListener('click', reload);
       load();
