@@ -128,7 +128,7 @@ async function handlePageMuseWrite(req, res) {
   if (!body || typeof body !== 'object') {
     return res.status(400).json({
       ok: false,
-      error: 'Body phải là JSON (pageId bắt buộc; tùy chọn muse, pageStatus: win|test|warning).',
+      error: 'Body phải là JSON (pageId bắt buộc; tùy chọn muse, pageStatus: win|test|warning|fail).',
     });
   }
   const result = await upsertPageMuseItem(body);

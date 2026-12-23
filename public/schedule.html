@@ -370,6 +370,11 @@
         border-color: color-mix(in srgb, var(--warn) 45%, var(--border));
         background: color-mix(in srgb, var(--warn) 12%, transparent);
       }
+      .badge-page-status--fail {
+        color: var(--err);
+        border-color: color-mix(in srgb, var(--err) 45%, var(--border));
+        background: color-mix(in srgb, var(--err) 12%, transparent);
+      }
       a.btn-link {
         display: inline-block;
         font-size: 0.75rem;
@@ -451,7 +456,7 @@
       const statusFilterField = document.getElementById('statusFilterField');
       const toolbar = document.getElementById('toolbar');
 
-      const PAGE_STATUS_VALUES = ['win', 'test', 'warning'];
+      const PAGE_STATUS_VALUES = ['win', 'test', 'warning', 'fail'];
 
       let pagesCache = [];
       let selectedPageId = '';
