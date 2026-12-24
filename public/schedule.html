@@ -552,6 +552,68 @@
         return `<span class="badge-page-status badge-page-status--${escapeHtml(s)}">${escapeHtml(s)}</span>`;
       }
 
+      function overviewFilterState() {
+        return {
+          q: fold(pageSearch.value.trim()),
+          muse: museFilter.value,
+          status: statusFilter.value,
+          source: sourceFilter.value,
+        };
+      }
+
+      /** Pages matching overview toolbar filters; skip* = facet counts (exclude that dimension). */
+      function filterOverviewPages(state = overviewFilterState(), skip = {}) {
+        return pagesCache.filter((p) => {
+          if (!skip.muse && state.muse) {
+            const rawMuse = normalizeMuse(p.muse);
+            if (state.muse === '__empty__') {
+              if (rawMuse) return false;
+            } else if (fold(rawMuse) !== state.muse) {
+              return false;
+            }
+          }
+          if (!skip.status && state.status) {
+            const rawStatus = normalizePageStatus(p.pageStatus);
+            if (state.status === '__empty__') {
+              if (rawStatus) return false;
+            } else if (rawStatus !== state.status) {
+              return false;
+            }
+          }
+          if (!skip.source && state.source) {
+            const rawSource = normalizeSource(p.source);
+            if (state.source === '__empty__') {
+              if (rawSource) return false;
+            } else if (fold(rawSource) !== state.source) {
+              return false;
+            }
+          }
+          if (!skip.q && state.q) {
+            const name = fold(p.pageName);
+            const id = fold(p.pageId);
+            const muse = fold(p.muse);
+            const source = fold(p.source);
+            if (
+              !name.includes(state.q) &&
+              !id.includes(state.q) &&
+              !muse.includes(state.q) &&
+              !source.includes(state.q)
+            ) {
+              return false;
+            }
+          }
+          return true;
+        });
+      }
+
+      function refreshOverviewFilterOptions() {
+        if (!pagesCache.length || viewMode !== 'overview') return;
+        const state = overviewFilterState();
+        populateMuseFilter(filterOverviewPages(state, { muse: true }));
+        populateStatusFilter(filterOverviewPages(state, { status: true }));
+        populateSourceFilter(filterOverviewPages(state, { source: true }));
+      }
+
       function populateStatusFilter(pages) {
         const prev = statusFilter.value;
         const counts = new Map();
@@ -779,42 +841,7 @@
       }
 
       function renderOverview() {
-        const q = fold(pageSearch.value.trim());
-        const selectedMuse = museFilter.value;
-        const selectedStatus = statusFilter.value;
-        const selectedSource = sourceFilter.value;
-        const list = pagesCache.filter((p) => {
-          if (selectedMuse) {
-            const rawMuse = normalizeMuse(p.muse);
-            if (selectedMuse === '__empty__') {
-              if (rawMuse) return false;
-            } else if (fold(rawMuse) !== selectedMuse) {
-              return false;
-            }
-          }
-          if (selectedStatus) {
-            const rawStatus = normalizePageStatus(p.pageStatus);
-            if (selectedStatus === '__empty__') {
-              if (rawStatus) return false;
-            } else if (rawStatus !== selectedStatus) {
-              return false;
-            }
-          }
-          if (selectedSource) {
-            const rawSource = normalizeSource(p.source);
-            if (selectedSource === '__empty__') {
-              if (rawSource) return false;
-            } else if (fold(rawSource) !== selectedSource) {
-              return false;
-            }
-          }
-          if (!q) return true;
-          const name = fold(p.pageName);
-          const id = fold(p.pageId);
-          const muse = fold(p.muse);
-          const source = fold(p.source);
-          return name.includes(q) || id.includes(q) || muse.includes(q) || source.includes(q);
-        });
+        const list = sortPages(filterOverviewPages());
 
         if (!list.length) {
           return (
@@ -971,6 +998,7 @@
           content.innerHTML = renderDetail();
           return;
         }
+        refreshOverviewFilterOptions();
         content.innerHTML = renderOverview();
       }
 
@@ -978,9 +1006,6 @@
         syncMeta.textContent =
           `Đồng bộ lúc ${formatSyncedAt(data.syncedAt)} · ${formatYmd(data.windowStart)} → ${formatYmd(data.windowEnd)} (VN)`;
         pagesCache = sortPages(data.pages || []);
-        populateMuseFilter(pagesCache);
-        populateStatusFilter(pagesCache);
-        populateSourceFilter(pagesCache);
         if (!pagesCache.length) {
           toolbar.hidden = true;
           content.innerHTML = '<p class="empty">Không có page nào.</p>';
