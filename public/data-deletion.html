@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Xóa dữ liệu người dùng — note tele</title>
+    <link rel="stylesheet" href="/shared-nav.css" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #0f1419;
+        --surface: #151c27;
+        --card: #1a2332;
+        --border: #2d3a4d;
+        --text: #e7ecf3;
+        --muted: #8b9cb3;
+        --accent: #4a9eff;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #eef1f5;
+          --surface: #fff;
+          --card: #fff;
+          --border: #d8e0ea;
+          --text: #1a2332;
+          --muted: #5c6b80;
+          --accent: #1877f2;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.55;
+        min-height: 100vh;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 2rem 1.25rem 3rem;
+      }
+      h1 {
+        font-size: 1.4rem;
+        margin: 0 0 0.25rem;
+        font-weight: 650;
+      }
+      .meta {
+        color: var(--muted);
+        font-size: 0.875rem;
+        margin-bottom: 1.75rem;
+      }
+      article {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 1.35rem 1.5rem;
+      }
+      h2 {
+        font-size: 1rem;
+        margin: 1.35rem 0 0.5rem;
+      }
+      h2:first-child {
+        margin-top: 0;
+      }
+      p,
+      li {
+        font-size: 0.9375rem;
+        margin: 0.5rem 0;
+      }
+      ol {
+        margin: 0.35rem 0 0.75rem;
+        padding-left: 1.35rem;
+      }
+      a {
+        color: var(--accent);
+      }
+      .note {
+        margin-top: 1rem;
+        padding: 0.75rem 1rem;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: color-mix(in srgb, var(--muted) 8%, var(--card));
+        font-size: 0.875rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="nav-bar">
+      <nav class="app-nav" aria-label="Menu">
+        <a href="/">Trang chủ</a>
+        <a href="/privacy.html">Quyền riêng tư</a>
+        <a href="/terms.html">Điều khoản</a>
+        <a href="/data-deletion.html" class="is-active">Xóa dữ liệu</a>
+      </nav>
+    </div>
+    <main>
+      <h1>Hướng dẫn xóa dữ liệu</h1>
+      <p class="meta">Ứng dụng Facebook <strong>note tele</strong>. Cập nhật: 28/12/2025.</p>
+      <article>
+        <h2>Tự xóa ngay trên Facebook</h2>
+        <ol>
+          <li>
+            Mở
+            <a href="https://www.facebook.com/settings?tab=applications" rel="noopener noreferrer">Cài đặt → Ứng dụng và trang web</a>.
+          </li>
+          <li>Chọn ứng dụng <strong>note tele</strong> (hoặc tên hiển thị bạn đã đặt).</li>
+          <li>Chọn <strong>Gỡ</strong> hoặc <strong>Xóa</strong> — Meta sẽ thu hồi token và ngừng gửi webhook.</li>
+          <li>
+            Nếu ứng dụng được cấp quyền theo Business/Page, vào
+            <a href="https://business.facebook.com/settings" rel="noopener noreferrer">Meta Business Suite</a>
+            và gỡ ứng dụng khỏi Page liên quan.
+          </li>
+        </ol>
+
+        <h2>Yêu cầu xóa dữ liệu còn lại trên máy chủ</h2>
+        <p>
+          Sau khi gỡ ứng dụng, token Page và cache liên quan có thể còn trên máy chủ cho đến khi được làm sạch thủ
+          công. Gửi email tới
+          <a href="mailto:daothanhhdct123@gmail.com?subject=Yêu%20cầu%20xóa%20dữ%20liệu%20note%20tele">daothanhhdct123@gmail.com</a>
+          với:
+        </p>
+        <ul>
+          <li>Tên Facebook hoặc Facebook User ID (số).</li>
+          <li>ID hoặc tên Facebook Page cần xóa (nếu có).</li>
+          <li>Thời điểm bạn đã gỡ ứng dụng (ước lượng).</li>
+        </ul>
+        <p>Chúng tôi xử lý trong vòng 30 ngày và xác nhận qua email khi hoàn tất.</p>
+
+        <div class="note">
+          Thông báo đã gửi sang Telegram không nằm trong phạm vi kiểm soát của ứng dụng; bạn có thể xóa tin nhắn trong
+          nhóm/chat Telegram tương ứng.
+        </div>
+      </article>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chính sách quyền riêng tư — note tele</title>
+    <link rel="stylesheet" href="/shared-nav.css" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #0f1419;
+        --surface: #151c27;
+        --card: #1a2332;
+        --border: #2d3a4d;
+        --text: #e7ecf3;
+        --muted: #8b9cb3;
+        --accent: #4a9eff;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #eef1f5;
+          --surface: #fff;
+          --card: #fff;
+          --border: #d8e0ea;
+          --text: #1a2332;
+          --muted: #5c6b80;
+          --accent: #1877f2;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.55;
+        min-height: 100vh;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 2rem 1.25rem 3rem;
+      }
+      h1 {
+        font-size: 1.4rem;
+        margin: 0 0 0.25rem;
+        font-weight: 650;
+      }
+      .meta {
+        color: var(--muted);
+        font-size: 0.875rem;
+        margin-bottom: 1.75rem;
+      }
+      article {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 1.35rem 1.5rem;
+      }
+      h2 {
+        font-size: 1rem;
+        margin: 1.35rem 0 0.5rem;
+      }
+      h2:first-child {
+        margin-top: 0;
+      }
+      p,
+      li {
+        font-size: 0.9375rem;
+        margin: 0.5rem 0;
+      }
+      ul {
+        margin: 0.35rem 0 0.75rem;
+        padding-left: 1.25rem;
+      }
+      a {
+        color: var(--accent);
+      }
+      footer {
+        margin-top: 1.25rem;
+        font-size: 0.8125rem;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="nav-bar">
+      <nav class="app-nav" aria-label="Menu">
+        <a href="/">Trang chủ</a>
+        <a href="/privacy.html" class="is-active">Quyền riêng tư</a>
+        <a href="/terms.html">Điều khoản</a>
+        <a href="/data-deletion.html">Xóa dữ liệu</a>
+      </nav>
+    </div>
+    <main>
+      <h1>Chính sách quyền riêng tư</h1>
+      <p class="meta">Ứng dụng Facebook <strong>note tele</strong> (FB Page → Telegram notifier). Cập nhật: 28/12/2025.</p>
+      <article>
+        <h2>1. Mục đích</h2>
+        <p>
+          Ứng dụng giúp quản trị viên Facebook Page nhận thông báo tin nhắn Messenger và quản lý lịch đăng nội dung.
+          Dữ liệu chỉ phục vụ chức năng này cho tài khoản và Page đã ủy quyền.
+        </p>
+
+        <h2>2. Dữ liệu chúng tôi xử lý</h2>
+        <ul>
+          <li>Thông tin đăng nhập Facebook (ID người dùng, tên hiển thị) khi bạn kết nối ứng dụng.</li>
+          <li>Danh sách Facebook Page bạn quản trị: ID Page, tên Page, token truy cập Page do Meta cấp.</li>
+          <li>
+            Nội dung liên quan tin nhắn Page: ID người gửi, tên hiển thị (nếu Meta cung cấp), nội dung/loại tin
+            nhắn, mã tin — để chuyển thông báo sang Telegram.
+          </li>
+          <li>Cấu hình nội bộ: ID nhóm/kênh Telegram đích, lịch đăng bài, metadata vận hành.</li>
+        </ul>
+
+        <h2>3. Cách sử dụng</h2>
+        <ul>
+          <li>Gửi webhook từ Meta tới máy chủ ứng dụng và hiển thị thông báo trên Telegram.</li>
+          <li>Đồng bộ danh sách Page, đăng ký webhook và hiển thị lịch đăng theo Page đã kết nối.</li>
+          <li>Lưu trữ tạm để tránh gửi trùng thông báo (ví dụ đánh dấu tin đã xử lý).</li>
+        </ul>
+        <p>Chúng tôi <strong>không</strong> bán dữ liệu cá nhân cho bên thứ ba.</p>
+
+        <h2>4. Lưu trữ & bảo mật</h2>
+        <p>
+          Dữ liệu được lưu trên hạ tầng đám mây (Vercel, Redis/KV nếu được cấu hình) với quyền truy cập hạn chế
+          theo biến môi trường của chủ ứng dụng. Token Page được bảo vệ như thông tin đăng nhập.
+        </p>
+
+        <h2>5. Chia sẻ với bên thứ ba</h2>
+        <ul>
+          <li><strong>Meta (Facebook)</strong> — nguồn dữ liệu Messenger/Page theo quyền bạn cấp.</li>
+          <li><strong>Telegram</strong> — chỉ nội dung thông báo gửi tới chat/channel bạn cấu hình.</li>
+          <li><strong>Vercel</strong> — lưu trữ và chạy mã ứng dụng.</li>
+        </ul>
+
+        <h2>6. Quyền của bạn</h2>
+        <p>
+          Bạn có thể gỡ ứng dụng trong
+          <a href="https://www.facebook.com/settings?tab=applications" rel="noopener noreferrer">Cài đặt Facebook → Ứng dụng và trang web</a>,
+          thu hồi quyền Page, hoặc yêu cầu xóa dữ liệu theo
+          <a href="/data-deletion.html">hướng dẫn xóa dữ liệu</a>.
+        </p>
+
+        <h2>7. Liên hệ</h2>
+        <p>
+          Email:
+          <a href="mailto:daothanhhdct123@gmail.com">daothanhhdct123@gmail.com</a>
+        </p>
+      </article>
+      <footer>
+        <a href="/terms.html">Điều khoản dịch vụ</a>
+        ·
+        <a href="/data-deletion.html">Xóa dữ liệu người dùng</a>
+      </footer>
+    </main>
+  </body>
+</html>
