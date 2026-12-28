@@ -18,9 +18,14 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'POST') {
-    console.log('[Webhook] POST', req.body?.object, 'entries', req.body?.entry?.length ?? 0);
+    const body = req.body && typeof req.body === 'object' ? req.body : null;
+    if (!body) {
+      console.error('[Webhook] POST missing JSON body');
+      return res.status(200).end();
+    }
+    console.log('[Webhook] POST', body.object, 'entries', body.entry?.length ?? 0);
     waitUntil(
-      handlePageMessagingWebhook(req.body).catch((e) => console.error('[Webhook POST]', e))
+      handlePageMessagingWebhook(body).catch((e) => console.error('[Webhook POST]', e))
     );
     return res.status(200).end();
   }
