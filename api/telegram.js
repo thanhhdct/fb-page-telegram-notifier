@@ -25,7 +25,7 @@ export default async function handler(req, res) {
         sendTelegram(
           `FB Page Notifier.\nMốc view: <b>${formatMilestoneRanges(VIEW_MILESTONES)}</b>\n` +
             'Lệnh: <code>/check</code> — quét mốc view.\n' +
-            'Lệnh: <code>/report</code> — tổng hợp view bài đăng hôm nay.',
+            'Lệnh: <code>/report</code> — tổng hợp view/like/cmt/click bài hôm nay.',
           msg.chat.id
         )
       );
